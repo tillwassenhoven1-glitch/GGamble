@@ -4260,7 +4260,8 @@ function crDraw(el, m) {
 const CLAN_COST = 10000, CLAN_MAX = 20;
 let clanTab = 0;
 async function clanList() { return fsQuery({ from: [{ collectionId: 'clans' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: 100 }); }
-async function clanMembers(tag) { if (typeof lbhLoad === 'function') await lbhLoad(); return (await fsQuery({ from: [{ collectionId: 'rang' }], where: fEq('clan', tag), limit: 60 })).filter(r => (r.since || 0) >= RESET_TS && (r.id === S.lbId || isOwner(r.id) || (typeof lbhHas === 'function' ? !lbhHas(r.name) : true))).sort((a, b) => (b.bal || 0) - (a.bal || 0)); }
+async function clanMembers(tag) { const mem = await clanMembers0(tag); try { const c = (await clanList()).find(x => x.id === tag); clLeadCalc(c, mem); } catch (e) { } return mem; }
+async function clanMembers0(tag) { if (typeof lbhLoad === 'function') await lbhLoad(); return (await fsQuery({ from: [{ collectionId: 'rang' }], where: fEq('clan', tag), limit: 60 })).filter(r => (r.since || 0) >= RESET_TS && (r.id === S.lbId || isOwner(r.id) || (typeof lbhHas === 'function' ? !lbhHas(r.name) : true))).sort((a, b) => (b.bal || 0) - (a.bal || 0)); }
 async function clanTop() {
   const all = await fsQuery({ from: [{ collectionId: 'rang' }], where: { fieldFilter: { field: { fieldPath: 'clan' }, op: 'GREATER_THAN', value: fstr('') } }, limit: 500 });
   const g = {}; all.forEach(r => { const t = r.clan; if (!t || (r.since || 0) < RESET_TS) return; (g[t] = g[t] || { tag: t, sum: 0, n: 0 }); g[t].sum += r.bal || 0; g[t].n++; });
@@ -4275,11 +4276,11 @@ async function clanView(tag, c) {
     const sum = r2(mem.reduce((a, r) => a + (r.bal || 0), 0));
     B.innerHTML = `<div class="stat"><small>Gemeinsamer Kontostand</small><b class="num ${sum < 0 ? 'neg' : 'pos'}" style="font-size:28px">${fmt(sum)}</b></div>
       <div class="sec">Mitglieder · ${mem.length} / ${CLAN_MAX}</div>
-      ${mem.length ? `<div class="card tight list rl">${mem.map((r, i) => `<div class="it ${r.name === S.name ? 'me' : ''}" data-mi="${i}" style="cursor:pointer"><span class="rn">${i + 1}</span>${avaHTML({ disp: r.disp, name: r.name, color: r.color, frm: r.frm })}<div class="who"><b>${esc(r.disp || r.name)}${badgeTag(r)}</b><small>${clRoleTag(r, c)}Level ${r.level || 1}</small></div><span class="w num ${(r.bal || 0) < 0 ? 'neg' : ''}">${fmt(r.bal || 0)}</span>${isAdm() && r.name !== S.name ? `<button class="btn red xs" data-ak="${esc(r.name)}">Kicken</button>` : ''}</div>`).join('')}</div>` : '<div class="empty">Keine Mitglieder</div>'}
+      ${mem.length ? `<div class="card tight list rl">${mem.map((r, i) => `<div class="it ${r.name === S.name ? 'me' : ''}" data-mi="${i}" style="cursor:pointer"><span class="rn">${i + 1}</span>${avaHTML({ disp: r.disp, name: r.name, color: r.color, frm: r.frm })}<div class="who"><b>${esc(r.disp || r.name)}${badgeTag(r)}</b><small>${clRoleTag(r, c)}Level ${r.level || 1}</small></div><span class="w num ${(r.bal || 0) < 0 ? 'neg' : ''}">${fmt(r.bal || 0)}</span>${isAdm() && r.name !== S.name ? `${clIsOwn(c, r.name) ? '' : `<button class="btn gold xs" data-al="${esc(r.name)}" style="margin-right:4px">👑 Leiter</button>`}<button class="btn red xs" data-ak="${esc(r.name)}">Kicken</button>` : ''}</div>`).join('')}</div>` : '<div class="empty">Keine Mitglieder</div>'}
       ${isAdm() ? `<button class="btn red w" id="cvDel" style="margin-top:12px">🗑️ Clan löschen (Admin)</button>` : ''}
       ${!S.clan && mem.length < CLAN_MAX ? `<p class="hint" style="margin-top:10px">Beitreten kannst du unter „Mein Clan“.</p>` : ''}`;
     if (isAdm()) clAdmBind(o, B, tag, c);
-    B.onclick = e => { if (e.target.closest('[data-ak],#cvDel')) return; const it = e.target.closest('[data-mi]'); if (!it) return; const r = mem[+it.dataset.mi]; if (r.name === S.name) return; o.close(); setTimeout(() => playerProfile({ ...r, k: r.id }, '–'), 250); };
+    B.onclick = e => { if (e.target.closest('[data-ak],[data-al],#cvDel')) return; const it = e.target.closest('[data-mi]'); if (!it) return; const r = mem[+it.dataset.mi]; if (r.name === S.name) return; o.close(); setTimeout(() => playerProfile({ ...r, k: r.id }, '–'), 250); };
   } catch (e) { const B = $('#cvB', o); if (B) B.innerHTML = '<div class="empty">Gerade nicht erreichbar.</div>'; }
 }
 async function renderClan(el) {
@@ -6727,7 +6728,19 @@ const isAdm = () => !!(typeof ADM_KEY !== 'undefined' && ADM_KEY && ADM_ROLE ===
 const isMod = () => !!(typeof ADM_KEY !== 'undefined' && ADM_KEY && ADM_ROLE === 'mod');
 const clDel = tag => !!(LBH && LBH.set && LBH.set.has('c:' + String(tag).toLowerCase()));
 const clInvOk = tag => !!(S.clInv && S.clInv[tag] && Date.now() - S.clInv[tag].ts < 7 * 864e5);
-const clIsOwn = (c, name = S.name) => !!c && String(c.own).toLowerCase() === String(name).toLowerCase();
+/* 👑 Wer ist Leiter? Admin-Festlegung (l:tag|name) > Gründer (wenn noch im Clan & aktiv) > erster Clan-Admin > reichstes Mitglied */
+const CL_LEAD = {};
+function clLeadCalc(c, mem) {
+  if (!c || !mem) return; const tag = String(c.id || c.tag), low = n => String(n || '').toLowerCase(), names = mem.map(r => low(r.name));
+  let set = null; try { const pre = 'l:' + low(tag) + '|'; set = Object.values(LBH.vb || {}).filter(g => g.n.startsWith(pre) && g.h).sort((a, b) => b.ts - a.ts).map(g => g.n.slice(pre.length)).find(n => names.includes(n)); } catch (e) { }
+  if (set) return CL_LEAD[tag] = set;
+  const own = mem.find(r => low(r.name) === low(c.own));
+  if (own && Date.now() - (+own.ts || 0) < 14 * 864e5) return CL_LEAD[tag] = low(c.own);
+  const act = mem.filter(r => Date.now() - (+r.ts || 0) < 14 * 864e5), pool = act.length ? act : mem;
+  const nx = pool.find(r => +r.crl === 1) || pool[0]; // mem ist nach Guthaben sortiert
+  CL_LEAD[tag] = nx ? low(nx.name) : low(c.own);
+}
+const clIsOwn = (c, name = S.name) => !!c && String(CL_LEAD[c.id || c.tag] || c.own).toLowerCase() === String(name).toLowerCase();
 const clMyRole = c => clIsOwn(c) ? 2 : S.clan && S.clan.role ? 1 : 0; // 2 = Leiter, 1 = Admin
 const clRoleTag = (r, c) => clIsOwn(c, r.name) ? '<span style="color:var(--gold2);font-weight:800">👑 Leiter</span> · ' : +r.crl === 1 ? '<span style="color:#7ad7ff;font-weight:800">⭐ Admin</span> · ' : '';
 function clActs(r, c) {
@@ -6767,6 +6780,9 @@ function clBind(B, c, mem, redraw) {
 }
 function clAdmBind(o, B, tag, c) {
   B.addEventListener('click', async e => {
+    const l = e.target.closest('[data-al]');
+    if (l) { e.stopPropagation(); const n = l.dataset.al; if (!await confirmBox('Neuer Clan-Leiter?', `<b>${esc(n)}</b> wird Leiter von <b>[${esc(clShow(tag))}]</b>.`, '👑 Ja')) return;
+      try { await lbhSet('l:' + tag + '|' + n, 1); try { const kk = ('l:' + tag + '|' + n).toLowerCase(); LBH.vb = LBH.vb || {}; LBH.vb[kk] = { n: kk, h: 1, ts: Date.now() }; } catch (e) { } CL_LEAD[tag] = n.toLowerCase(); toast(`👑 ${esc(n)} ist jetzt Leiter von [${esc(clShow(tag))}]`, 'good'); o.close(); setTimeout(() => clanView(tag, c), 300); } catch (er) { toast('Fehler: ' + (er.message === 'key' ? 'Admin-Schlüssel fehlt' : er.message), 'bad'); } return; }
     const k = e.target.closest('[data-ak]');
     if (k) { e.stopPropagation(); const n = k.dataset.ak; if (!await confirmBox('Als Admin kicken?', `<b>${esc(n)}</b> aus <b>[${esc(clShow(tag))}]</b> entfernen?`, 'Kicken', true)) return;
       try { await giftSend(n.toLowerCase(), 0, `Aus Clan [${tag}] entfernt`, 'ck', tag); toast(`🚪 ${esc(n)} wird aus [${esc(clShow(tag))}] entfernt`, 'good'); k.disabled = true; } catch (er) { toast('Fehler: ' + (er.message === 'key' ? 'Admin-Schlüssel fehlt' : er.message), 'bad'); } return; }
@@ -6787,8 +6803,9 @@ function clDmText(t, mine) {
 async function clSenderOk(tag, von, needOwner) {
   try {
     const cl = (await clanList()).find(c => c.id === tag); if (!cl) return false;
+    const mem = await clanMembers(tag);
     if (clIsOwn(cl, von)) return true; if (needOwner) return false;
-    const mem = await clanMembers(tag); return mem.some(r => String(r.name).toLowerCase() === von && +r.crl === 1);
+    return mem.some(r => String(r.name).toLowerCase() === von && +r.crl === 1);
   } catch (e) { return false; }
 }
 async function clanCheck(list) {
