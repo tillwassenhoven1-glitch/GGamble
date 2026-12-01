@@ -5461,7 +5461,8 @@ function openGift() {
   const MOD = isMod(), MOD_K = ['p2', 'p4', 'p6', 'en', 'sp', 'ban'];
   const o = sheet(`<div class="row sb"><h2>🎁 Spielern etwas geben</h2><button class="x" data-close>${icon('x')}</button></div>
     <div class="lbl2" style="margin-top:0">Spielername</div><input class="inp" id="gfN" maxlength="18" placeholder="z. B. Robin" autocomplete="off">
-    <div class="filters" id="gfAll" style="margin-top:8px"><button data-a="0" class="on">👤 Ein Spieler</button><button data-a="1">📢 Alle, die gerade online sind</button></div>
+    <div class="filters" id="gfAll" style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow:visible"><button data-a="0" class="on" style="white-space:normal">👤 Ein Spieler</button><button data-a="1" style="white-space:normal">📢 Alle online</button></div>
+    <div id="gfAW" class="hidden" style="margin-top:8px;padding:9px 12px;border-radius:12px;background:#3d0909;border:1px solid #ff3b3b;color:#ffb4b4;font-size:14px;font-weight:700">⚠️ Achtung: geht an ALLE, die gerade online sind!</div>
     <div class="lbl2">Was?</div><div class="fdgg" id="gfK" style="grid-template-columns:repeat(4,1fr)">${Object.entries(GIFT_K).filter(([k]) => !MOD || MOD_K.includes(k)).map(([k, [ic, n]]) => `<button class="btn ${k === (MOD ? 'p2' : 'm') ? 'gold' : 'dark'}" data-k="${k}" style="font-size:13px;padding:10px 4px">${ic}<br>${n.replace('Glückstrank ', '')}</button>`).join('')}</div>
     <div class="lbl2" id="gfAL">Betrag (mit Minus zum Abziehen, z. B. -500)</div><input class="inp num" id="gfA" type="number" inputmode="decimal" placeholder="z. B. 1000">
     <div id="gfUW" class="hidden"><div class="filters" id="gfU" style="margin-top:8px"><button data-u="m" class="on">Minuten</button><button data-u="s">Sekunden</button></div>
@@ -5484,7 +5485,10 @@ function openGift() {
   $('#gfF', o).onclick = e => { fake = !fake; e.target.classList.toggle('on', fake); $('#gfFR', o).classList.toggle('hidden', !fake); $('#gfVW', o).classList.toggle('hidden', !fake); };
   $('#gfR', o).onclick = e => { reveal = !reveal; e.target.classList.toggle('on', reveal); };
   let toAll = false;
-  $('#gfAll', o).onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; toAll = b.dataset.a === '1'; $$('#gfAll button', o).forEach(x => x.classList.toggle('on', x === b)); $('#gfN', o).disabled = toAll; $('#gfN', o).style.opacity = toAll ? .4 : 1; SND.click(); };
+  const setAll = v => { toAll = v; $$('#gfAll button', o).forEach(x => { const on = (x.dataset.a === '1') === v; x.classList.toggle('on', on); x.style.cssText = 'white-space:normal' + (on && x.dataset.a === '1' ? ';background:#ff3b3b;color:#fff;border-color:#ff3b3b' : ''); }); $('#gfN', o).style.opacity = v ? .4 : 1; const w = $('#gfAW', o); if (w) w.classList.toggle('hidden', !v); };
+  $('#gfAll', o).onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; setAll(b.dataset.a === '1'); SND.click(); };
+  // ✍️ Wer einen Namen eintippt, meint einen Spieler → automatisch zurück auf „Ein Spieler“
+  ['focus', 'input'].forEach(ev => $('#gfN', o).addEventListener(ev, () => { if (toAll) setAll(false); }));
   $('#gfUnban', o).onclick = () => { if (!$('#gfN', o).value.trim()) return toast('Erst den Spielernamen eingeben', 'bad'); $('#gfA', o).value = 0; $('#gfGo', o).click(); };
   $('#gfGo', o).onclick = async function () {
     const nm = toAll ? '*' : $('#gfN', o).value.trim().toLowerCase(), amt = r2(+$('#gfA', o).value || 0), msg = $('#gfM', o).value.trim(), x = kind === 'sp' ? r2(+$('#gfX', o).value || 0) : kind === 'ban' && unit === 's' ? 's' : '';
@@ -5496,6 +5500,10 @@ function openGift() {
     this.disabled = true;
     if (toAll && kind === 'ban') { this.disabled = false; return toast('Alle sperren geht nicht 😅', 'bad'); }
     if (MOD && toAll && !['p2', 'p4', 'p6'].includes(kind)) { this.disabled = false; return toast('🛡️ An alle darfst du als Admin nur Glückstränke schicken', 'bad'); }
+    if (toAll) { // 📢 An alle → doppelt bestätigen
+      const what = `${fake ? '😜 Fake-' : ''}${giftTxt(fake ? 'fk' : kind, amt, fake ? (reveal ? '1' : '0') : x)}`;
+      if (!await confirmBox('📢 An ALLE senden?', `<b>${esc(what)}</b> geht an <b>alle Spieler, die gerade online sind</b>.`, 'Weiter', true)) { this.disabled = false; return; }
+      if (!await confirmBox('Wirklich an alle?', 'Das kann man nicht rückgängig machen.', '📢 Ja, an alle senden', true)) { this.disabled = false; return; } }
     if (!toAll) try { if (!await nameTaken(nm)) { this.disabled = false; return toast(`Spieler „${esc(nm)}“ gibt es nicht`, 'bad'); } } catch (e) { }
     if (fake && kind !== 'm') return toast('Fake geht nur bei Geld 😜', 'bad');
     if (MOD && !modGiftOk({ to: nm, amt, k: kind, x })) { this.disabled = false; return toast(kind === 'ban' ? `🛡️ Als Admin höchstens ${MOD_LIM.ban} Min. sperren` : '🛡️ Das ist mehr, als Admins geben dürfen', 'bad'); }
