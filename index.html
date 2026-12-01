@@ -5775,7 +5775,7 @@ const TUT = [
   { p: 'spiele', sel: '#imp', t: '🏪 Imperium', x: 'Geschäfte verdienen auch, wenn du offline bist. Bau sie aus und richte sie ein für mehr Einnahmen.' },
   { p: 'rang', sel: '#rgT', t: '🏆 Bestenliste', x: 'Wer ist am reichsten, wer gewinnt heute, diese Woche, diesen Monat? Die Top 3 der Woche bekommen jeden Montag Preise 🥇' },
   { p: 'rang', sel: '#hChat', t: '💬 Chat & Freunde', x: 'Chatte mit allen, füg Freunde hinzu, schick Geld (ab Level 5) und fordere sie zum Duell heraus.' },
-  { p: 'halle', sel: '#tixB', t: '🐞 Fehler gefunden?', x: 'Tipp unten rechts auf den Käfer: Mit Screenshot geht dein Ticket direkt an uns. Du siehst sogar, wann es erledigt ist ✅' },
+  { p: 'halle', sel: '#tixB', t: '🎟️ Fehler oder Idee?', x: 'Tipp unten rechts auf „🎟️ Ticket“: Mit Screenshot geht deine Meldung direkt an uns. Du siehst sogar, wann sie erledigt ist ✅' },
   { t: '🎉 Fertig!', x: 'Viel Glück! Als Startbonus bekommst du gleich ein kleines Geschenk. 🍀', end: 1 },
 ];
 function tutAuto() { if (!S || (S.tutV || 0) >= TUT_V) return; const w = () => { if (!S || (S.tutV || 0) >= TUT_V) return; if (document.querySelector('.ov') || (typeof popBusy === 'function' && popBusy()) || document.querySelector('.full')) return setTimeout(w, 2500); tutStart(); }; setTimeout(w, 2500); }
@@ -7788,8 +7788,8 @@ function openBetaKeys() {
 const TIX_CAT = { b: ['🐞', 'Fehler'], i: ['💡', 'Idee'], f: ['❓', 'Frage'] };
 const TIX_ST = [['🟢', 'Offen'], ['🟡', 'Wird gemacht'], ['✅', 'Erledigt'], ['❌', 'Abgelehnt']];
 const TIX_RE = /^¤TIX\|([bif])\|([^|]*)\|([01])\|([\s\S]*)$/;
-const tixShow = () => !!(S && (betaActive() || S.betaKey || (typeof ADM_KEY !== 'undefined' && ADM_KEY) || Date.now() < BETA.until));
-function pageName() { if (document.querySelector('.game-ov')) return 'Minispiel'; if (typeof MS !== 'undefined' && MS && MS.m) return 'Automat: ' + MS.m.n; const o = document.querySelector('.ov h2'); return (o ? o.textContent.trim().slice(0, 24) + ' @ ' : '') + (typeof curPage !== 'undefined' ? curPage : '?'); }
+const tixShow = () => !!S; // 🎟️ Ticket-Knopf immer da
+function pageName() { if (document.querySelector('.game-ov')) return 'Minispiel'; if (typeof MS !== 'undefined' && MS && MS.m) return 'Automat: ' + MS.m.n; const o = document.querySelector('.ov h2'); const PN = { halle: 'Spielhalle', lose: 'Lose', wetten: 'Wetten', boerse: 'Börse', spiele: 'Spiele', rang: 'Bestenliste', treff: 'Treff', profil: 'Profil', freunde: 'Freunde' }, cp = typeof curPage !== 'undefined' ? curPage : '?'; return (o ? o.textContent.trim().slice(0, 24) + ' @ ' : '') + (PN[cp] || cp); }
 let H2C = null;
 function h2cLoad() { if (window.html2canvas) return Promise.resolve(); if (H2C) return H2C; H2C = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; sc.onload = res; sc.onerror = () => { H2C = null; rej(); }; document.head.appendChild(sc); }); return H2C; }
 async function tixShot() { // kleines JPEG ≤ 19.500 Zeichen (passt in „bilder“)
@@ -7808,7 +7808,7 @@ async function tixShot() { // kleines JPEG ≤ 19.500 Zeichen (passt in „bilde
 async function openTix(cat0) {
   const page = pageName();
   const b0 = document.getElementById('tixB'); if (b0) { b0.disabled = true; b0.textContent = '⏳'; }
-  const shot = await tixShot(); if (b0) { b0.disabled = false; b0.textContent = '🐞'; }
+  const shot = await tixShot(); if (b0) { b0.disabled = false; b0.textContent = '🎟️ Ticket'; }
   let cat = cat0 || 'b', useShot = !!shot;
   const o = sheet(`<div class="row sb"><h2>🎟️ Ticket schreiben</h2><button class="x" data-close>${icon('x')}</button></div>
     <p class="hint" style="margin-top:0">Danke fürs Testen! 💛 Du bekommst Bescheid, wenn sich am Ticket was tut.</p>
@@ -7841,7 +7841,7 @@ async function openTix(cat0) {
 function openMyTix() {
   const L = S.tix || [], st = S.tixSt || {};
   sheet(`<div class="row sb"><h2>📋 Meine Tickets</h2><button class="x" data-close>${icon('x')}</button></div>
-    <div class="card tight list rl">${L.length ? L.map(x => { const s = TIX_ST[st[x.id] || 0]; return `<div class="it" style="align-items:flex-start;gap:10px"><div style="font-size:22px">${TIX_CAT[x.cat] ? TIX_CAT[x.cat][0] : '🎟️'}</div><div class="who" style="flex:1"><b style="font-size:14px;font-weight:600;white-space:normal">${esc(x.t)}</b><small>${new Date(x.ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · 📍 ${esc(x.page || '')}</small>${(S.tixNote || {})[x.id] ? `<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#1a160a;font-size:13px">💬 <b>Antwort:</b> ${esc(S.tixNote[x.id])}</div>` : ''}</div><span class="chip" style="white-space:nowrap">${s[0]} ${s[1]}</span></div>`; }).join('') : '<div class="empty">Noch keine Tickets – tipp unten rechts auf 🐞</div>'}</div>`);
+    <div class="card tight list rl">${L.length ? L.map(x => { const s = TIX_ST[st[x.id] || 0]; return `<div class="it" style="align-items:flex-start;gap:10px"><div style="font-size:22px">${TIX_CAT[x.cat] ? TIX_CAT[x.cat][0] : '🎟️'}</div><div class="who" style="flex:1"><b style="font-size:14px;font-weight:600;white-space:normal">${esc(x.t)}</b><small>${new Date(x.ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · 📍 ${esc(x.page || '')}</small>${(S.tixNote || {})[x.id] ? `<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#1a160a;font-size:13px">💬 <b>Antwort:</b> ${esc(S.tixNote[x.id])}</div>` : ''}</div><span class="chip" style="white-space:nowrap">${s[0]} ${s[1]}</span></div>`; }).join('') : '<div class="empty">Noch keine Tickets – tipp unten rechts auf „🎟️ Ticket“</div>'}</div>`);
 }
 /* 🐞 schwebender Knopf – überall, solange Beta/Tester */
 function tixBtn() {
@@ -7849,52 +7849,87 @@ function tixBtn() {
   const show = tixShow() && !document.getElementById('mtOv') && !document.getElementById('betaOv') && !document.getElementById('sessOv') && !document.getElementById('bnOv') && !document.getElementById('banOv');
   if (!show) { if (b) b.remove(); return; }
   if (b) return;
-  document.body.insertAdjacentHTML('beforeend', `<button id="tixB" title="Fehler oder Idee melden" style="position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:880;width:46px;height:46px;border-radius:50%;border:1px solid #ffffff22;background:rgba(24,24,28,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:22px;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer;display:flex;align-items:center;justify-content:center">🐞</button>`);
+  document.body.insertAdjacentHTML('beforeend', `<button id="tixB" title="Fehler oder Idee melden" style="position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:880;height:40px;padding:0 14px 0 11px;border-radius:999px;border:1px solid #d8b85a66;background:rgba(26,22,10,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f3d27a;font:inherit;font-size:14px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer;display:flex;align-items:center;gap:6px">🎟️ Ticket</button>`);
   b = document.getElementById('tixB'); b.onclick = () => { try { SND.click(); } catch (e) { } openTix('b'); };
 }
 setInterval(tixBtn, 1500);
 /* 👑 Besitzer/Admins: alle Tickets */
 async function openTixAdm() {
   const o = sheet(`<div class="row sb"><h2>🎟️ Tickets</h2><button class="x" data-close>${icon('x')}</button></div>
-    <div class="filters" id="taF"><button data-f="o" class="on">🟢 Offen</button><button data-f="1">🟡 In Arbeit</button><button data-f="2">✅ Erledigt</button><button data-f="a">Alle</button></div>
-    <div id="taL" style="margin-top:10px"><div class="empty">Lade …</div></div>`);
-  let docs = [], f = 'o', ST = {}, NT = {}, KY = {}; try { ST = JSON.parse(localStorage.getItem('gg_tixst') || '{}'); NT = JSON.parse(localStorage.getItem('gg_tixnt') || '{}'); KY = JSON.parse(localStorage.getItem('gg_tixky') || '{}'); } catch (e) { }
+    <div id="taSum" class="tsum"></div>
+    <div class="filters" id="taF" style="margin-top:12px"></div>
+    <div class="filters" id="taC" style="margin-top:6px"></div>
+    <input class="inp" id="taQ" placeholder="🔍 Suchen (Text oder @Name) …" style="margin-top:10px;font-size:14px;padding:10px 12px">
+    <div id="taL" style="margin-top:12px"><div class="empty">Lade …</div></div>
+    <style>
+      .tsum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+      .tsum div{background:#151517;border:1px solid #26262c;border-radius:14px;padding:10px 6px;text-align:center}
+      .tsum b{display:block;font-size:22px}.tsum small{color:var(--mut);font-size:11px}
+      .tk{background:#111114;border:1px solid #26262c;border-radius:16px;padding:12px 14px;margin-bottom:10px;border-left:4px solid var(--tc,#555)}
+      .tk .th{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+      .tk .tcat{font-weight:800;color:var(--tc);font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+      .tk .tst{margin-left:auto;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#1d1d22;white-space:nowrap}
+      .tk .ttx{font-size:15px;line-height:1.45;margin:8px 0 6px;white-space:pre-wrap;word-break:break-word}
+      .tk .tmeta{font-size:12px;color:var(--mut)}
+      .tk .tact{display:flex;gap:6px;margin-top:8px}.tk .tact .btn{flex:1}
+      .tk .tnote{font-size:14px;padding:9px 12px;margin-top:8px}
+      .tk .tinfo{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:13px}
+      .tk.new{box-shadow:0 0 0 1px #f3d27a66}
+    </style>`);
+  let docs = [], f = 'o', cf = 'a', q = '', ST = {}, NT = {}, KY = {}, SEEN = 0;
+  try { ST = JSON.parse(localStorage.getItem('gg_tixst') || '{}'); NT = JSON.parse(localStorage.getItem('gg_tixnt') || '{}'); KY = JSON.parse(localStorage.getItem('gg_tixky') || '{}'); SEEN = +localStorage.getItem('gg_tixseen') || 0; } catch (e) { }
   const isBA = x => /Beta-Bewerbung/.test(x.t) && /Wartung/.test(x.page); // 🧪 Bewerbung von der Wartungsseite (noch kein Konto)
   const saveT = () => { try { localStorage.setItem('gg_tixst', JSON.stringify(ST)); localStorage.setItem('gg_tixnt', JSON.stringify(NT)); localStorage.setItem('gg_tixky', JSON.stringify(KY)); } catch (e) { } };
   try { docs = await fsQuery0({ from: [{ collectionId: 'dm' }], where: rangeQ('ats', '¤tix', Date.now() - 30 * 864e5), orderBy: [{ field: { fieldPath: 'ats' }, direction: 'DESCENDING' }], limit: 300 }); } catch (e) { }
-  const T = docs.map(d => { const m = TIX_RE.exec(d.txt || ''); return m && { id: d.id, von: d.von, disp: d.disp || d.von, ts: +d.ts || 0, cat: m[1], page: m[2], img: m[3] === '1', t: m[4] }; }).filter(Boolean);
+  const T = docs.map(d => { const m = TIX_RE.exec(d.txt || ''); return m && { id: d.id, von: d.von, disp: d.disp || d.von, ts: +d.ts || 0, cat: m[1], page: m[2], img: m[3] === '1', t: m[4] }; }).filter(Boolean).sort((a, b) => b.ts - a.ts);
+  T.forEach(x => { x.c = isBA(x) ? 'ba' : x.cat; });
+  const CATS = { a: ['📋', 'Alle', '#888'], b: ['🐞', 'Fehler', '#ff6b6b'], i: ['💡', 'Ideen', '#f3d27a'], f: ['❓', 'Fragen', '#5ab0ff'], ba: ['🧪', 'Bewerbungen', '#b07aff'] };
+  const stOf = x => ST[x.id] || 0;
+  const ago = ts => { const m = Math.round((Date.now() - ts) / 6e4); return m < 1 ? 'gerade' : m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : new Date(ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }); };
   const draw = () => {
-    const L = T.filter(x => { const s = ST[x.id] || 0; return f === 'a' || (f === 'o' ? s === 0 : String(s) === f); });
-    $('#taL', o).innerHTML = L.length ? `<div class="card tight list rl">${L.map(x => { const s = ST[x.id] || 0; return `<div class="it" style="flex-direction:column;align-items:stretch;gap:8px" data-id="${x.id}">
-      <div class="row" style="gap:10px;align-items:flex-start"><div style="font-size:22px">${TIX_CAT[x.cat][0]}</div><div class="who" style="flex:1"><b style="font-size:14px;font-weight:600;white-space:normal">${esc(x.t)}</b><small>@${esc(x.von)} · ${new Date(x.ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · 📍 ${esc(x.page)}</small></div><span class="chip">${TIX_ST[s][0]}</span></div>
-      ${x.img ? `<button class="btn dark xs" data-img="${x.id}">📸 Screenshot ansehen</button>` : ''}
-      ${NT[x.id] ? `<div style="padding:8px 10px;border-radius:10px;background:#1a160a;font-size:13px">💬 Deine Antwort: ${esc(NT[x.id])}</div>` : ''}${KY[x.id] ? `<div style="padding:8px 10px;border-radius:10px;background:#0f1a10;font-size:13px">🔑 Schlüssel: <b class="num">${KY[x.id]}</b> (nur für @${esc(x.von)})</div>` : ''}
-      <input class="inp tnote" maxlength="120" placeholder="Antwort dazuschreiben (optional) …" style="font-size:14px;padding:10px 12px">
-      <div class="row" style="gap:6px">${(isBA(x) ? [[1, '🟡 In Arbeit'], [2, '✅ Annehmen + 🔑'], [3, '❌ Ablehnen']] : [[1, '🟡 Wird gemacht'], [2, '✅ Erledigt'], [3, '❌ Abgelehnt']]).map(([v, t]) => `<button class="btn ${s === v ? 'gold' : 'dark'} xs" style="flex:1" data-st="${v}">${t}</button>`).join('')}</div></div>`; }).join('')}</div>` : '<div class="empty">Keine Tickets hier 🎉</div>';
+    const cnt = v => T.filter(x => stOf(x) === v).length;
+    $('#taSum', o).innerHTML = [[0, '🟢', 'Offen'], [1, '🟡', 'In Arbeit'], [2, '✅', 'Erledigt'], [3, '❌', 'Abgelehnt']].map(([v, e, n]) => `<div><b>${cnt(v)}</b><small>${e} ${n}</small></div>`).join('');
+    $('#taF', o).innerHTML = [['o', '🟢 Offen'], ['1', '🟡 In Arbeit'], ['2', '✅ Erledigt'], ['3', '❌ Abgelehnt'], ['a', 'Alle']].map(([k, t]) => `<button data-f="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('');
+    const inSt = x => f === 'a' || (f === 'o' ? stOf(x) === 0 : String(stOf(x)) === f);
+    $('#taC', o).innerHTML = Object.entries(CATS).map(([k, [e, n]]) => { const c = T.filter(x => inSt(x) && (k === 'a' || x.c === k)).length; return `<button data-c="${k}" class="${cf === k ? 'on' : ''}">${e} ${n} <small style="opacity:.6">${c}</small></button>`; }).join('');
+    const ql = q.toLowerCase().replace(/^@/, '');
+    const L = T.filter(x => inSt(x) && (cf === 'a' || x.c === cf) && (!ql || x.t.toLowerCase().includes(ql) || String(x.von).includes(ql)));
+    $('#taL', o).innerHTML = L.length ? L.map(x => { const s = stOf(x), C = CATS[x.c] || CATS.a, ba = x.c === 'ba';
+      return `<div class="tk ${x.ts > SEEN ? 'new' : ''}" data-id="${x.id}" style="--tc:${C[2]}">
+        <div class="th"><span class="tcat">${C[0]} ${ba ? 'Bewerbung' : C[1].replace(/n$/, '')}</span>${x.ts > SEEN ? '<span style="color:#f3d27a;font-weight:800">NEU</span>' : ''}<span class="tst">${TIX_ST[s][0]} ${TIX_ST[s][1]}</span></div>
+        <div class="ttx">${esc(x.t.replace(/^🧪 Beta-Bewerbung:\s*/, ''))}</div>
+        <div class="tmeta">👤 <b style="color:#fff">@${esc(x.von)}</b> · 🕒 ${ago(x.ts)} · 📍 ${esc(x.page)}</div>
+        ${x.img ? `<button class="btn dark xs" data-img="${x.id}" style="margin-top:8px">📸 Screenshot ansehen</button>` : ''}
+        ${NT[x.id] ? `<div class="tinfo" style="background:#1a160a">💬 Deine Antwort: ${esc(NT[x.id])}</div>` : ''}${KY[x.id] ? `<div class="tinfo" style="background:#0f1a10">🔑 <b class="num">${KY[x.id]}</b> · nur für @${esc(x.von)}</div>` : ''}
+        <input class="inp tnote" maxlength="120" placeholder="💬 Antwort dazuschreiben (optional) …">
+        <div class="tact">${(ba ? [[1, '🟡 In Arbeit'], [2, '✅ Annehmen + 🔑'], [3, '❌ Ablehnen']] : [[1, '🟡 Wird gemacht'], [2, '✅ Erledigt'], [3, '❌ Ablehnen']]).map(([v, t]) => `<button class="btn ${s === v ? 'gold' : 'dark'} xs" data-st="${v}">${t}</button>`).join('')}</div></div>`; }).join('') : '<div class="empty">Keine Tickets hier 🎉</div>';
   };
   draw();
-  $('#taF', o).onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; f = b.dataset.f; $$('#taF button', o).forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  try { localStorage.setItem('gg_tixseen', String(Date.now())); } catch (e) { }
+  $('#taF', o).onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; f = b.dataset.f; draw(); };
+  $('#taC', o).onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; cf = b.dataset.c; draw(); };
+  $('#taQ', o).oninput = e => { q = e.target.value.trim(); draw(); };
   $('#taL', o).onclick = async e => {
     const im = e.target.closest('[data-img]');
-    if (im) { im.disabled = true; try { const r = await fetch(fsDoc('bilder/' + im.dataset.img), { cache: 'no-store' }); const p = r.ok ? ((await r.json()).fields || {}).p : null; if (p && p.stringValue) im.outerHTML = `<img src="${p.stringValue}" style="width:100%;max-width:300px;border-radius:12px;border:1px solid #26262c">`; else im.textContent = 'Kein Bild gefunden'; } catch (x) { im.textContent = 'Fehler'; } return; }
-    const b = e.target.closest('[data-st]'); if (!b) return; const it = b.closest('[data-id]'), x = T.find(t => t.id === it.dataset.id), v = +b.dataset.st;
+    if (im) { im.disabled = true; try { const r = await fetch(fsDoc('bilder/' + im.dataset.img), { cache: 'no-store' }); const p = r.ok ? ((await r.json()).fields || {}).p : null; if (p && p.stringValue) im.outerHTML = `<img src="${p.stringValue}" style="display:block;width:100%;max-width:300px;border-radius:12px;border:1px solid #26262c;margin-top:8px">`; else im.textContent = 'Kein Bild gefunden'; } catch (x) { im.textContent = 'Fehler'; } return; }
+    const b = e.target.closest('[data-st]'); if (!b) return; const it = b.closest('[data-id]'), x = T.find(t => t.id === it.dataset.id), v = +b.dataset.st, ba = x.c === 'ba';
     const note = ($('.tnote', it).value || '').trim().slice(0, 120);
-    if (isBA(x) && v === 2 && !await confirmBox(`🔑 @${esc(x.von)} annehmen?`, `Es wird ein Beta-Schlüssel erzeugt, der <b>nur für den Namen „${esc(x.von)}“</b> funktioniert. Er erscheint direkt auf seiner Wartungsseite.`, 'Annehmen')) return;
+    if (ba && v === 2 && !await confirmBox(`🔑 @${esc(x.von)} annehmen?`, `Es wird ein Beta-Schlüssel erzeugt, der <b>nur für den Namen „${esc(x.von)}“</b> funktioniert.`, 'Annehmen')) return;
     b.disabled = true;
     try {
-      if (isBA(x)) {
+      if (ba) {
         let key = '';
         if (v === 2) {
           key = KY[x.id] || '';
           if (!key) { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r4 = () => [...crypto.getRandomValues(new Uint8Array(4))].map(c => A[c % 32]).join(''); key = `BETA-${r4()}-${r4()}`; }
           const h = await betaHash(key); await lbhSet('k:' + h, 1);
-          await fsCreate('namen', 'beta~' + h, { t: fint(Date.now()), rid: fstr(x.von) }); // Schlüssel fest für diesen Namen reserviert
+          await fsCreate('namen', 'beta~' + h, { t: fint(Date.now()), rid: fstr(x.von) });
           KY[x.id] = key; let ks = []; try { ks = JSON.parse(localStorage.getItem('gg_bkeys') || '[]'); } catch (er) { } if (!ks.some(k => k.k === key)) { ks.push({ k: key, h, t: Date.now() }); try { localStorage.setItem('gg_bkeys', JSON.stringify(ks)); } catch (er) { } }
         }
         await giftSend('¤bt:' + x.id, v, note, 'tx', key);
       } else await giftSend(x.von, v, note, 'tx', x.id);
       ST[x.id] = v; if (note) NT[x.id] = note; saveT();
-      toast(`${TIX_ST[v][0]} @${esc(x.von)} bekommt Bescheid${v === 2 && isBA(x) ? ' – inkl. 🔑 Schlüssel' : ''}`, 'good'); draw();
+      toast(`${TIX_ST[v][0]} @${esc(x.von)} bekommt Bescheid${v === 2 && ba ? ' – inkl. 🔑 Schlüssel' : ''}`, 'good'); draw();
     } catch (er) { b.disabled = false; toast(er.message === 'key' ? 'Bitte Cheat-Code neu eingeben' : 'Hat nicht geklappt', 'bad'); }
   };
 }
