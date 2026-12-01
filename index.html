@@ -7858,7 +7858,7 @@ function tixBtn() {
   if (!show) { if (b) b.remove(); return; }
   if (b) return;
   document.body.insertAdjacentHTML('beforeend', `<button id="tixB" title="Fehler oder Idee melden" style="position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:880;height:40px;padding:0 14px 0 11px;border-radius:999px;border:1px solid #d8b85a66;background:rgba(26,22,10,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f3d27a;font:inherit;font-size:14px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer;display:flex;align-items:center;gap:6px">🎟️ Ticket</button>`);
-  b = document.getElementById('tixB'); b.onclick = () => { try { SND.click(); } catch (e) { } openTix('b'); };
+  b = document.getElementById('tixB'); b.onclick = () => { try { SND.click(); } catch (e) { } if (typeof TIXN !== 'undefined' && TIXN && typeof ADM_KEY !== 'undefined' && ADM_KEY) openTixAdm(); else openTix('b'); };
 }
 setInterval(tixBtn, 1500);
 /* 👑 Besitzer/Admins: alle Tickets */
@@ -8218,6 +8218,24 @@ setInterval(() => { const p = petOf(); if (!p || document.hidden) return; const 
   if (typeof onlineOn !== 'function' || !onlineOn()) return;
   setTimeout(async () => { try { if (!await nameTaken(meKey())) await claimName(meKey(), S.lbId); } catch (e) { } }, 6000);
 })();
+
+/* 🔔 Admins: neue Tickets beim Reinkommen anzeigen (+ alle 5 Min. prüfen) */
+let TIXN = 0, TIXN_T = 0;
+async function tixNewCheck(show) {
+  if (!S || document.hidden) return;
+  if (!(typeof ADM_KEY !== 'undefined' && ADM_KEY)) { const c = localStorage.getItem('gg_adm'); if (!c || !await admUnlock(c)) return; }
+  let seen = 0; try { seen = +localStorage.getItem('gg_tixseen') || 0; } catch (e) { }
+  try {
+    const d = await fsQuery0({ from: [{ collectionId: 'dm' }], where: rangeQ('ats', '¤tix', Math.max(seen, Date.now() - 14 * 864e5) + 1), limit: 50 });
+    const n = d.filter(x => /^¤TIX\|/.test(x.txt || '') && (+x.ts || 0) > seen).length;
+    const grew = n > TIXN; TIXN = n; tixBadge();
+    if (n && (show || grew)) whenFree(() => { try { SND.coin(); } catch (e) { } toast(`🎟️ <b>${n} neue${n === 1 ? 's' : ''} Ticket${n === 1 ? '' : 's'}</b> – antippen zum Ansehen`, 'good', 7000, () => { TIXN = 0; tixBadge(); openTixAdm(); }); });
+  } catch (e) { }
+}
+function tixBadge() { const b = document.getElementById('tixB'); if (!b) return; let d = b.querySelector('.tixn'); if (!TIXN) { if (d) d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'tixn'; d.style.cssText = 'position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ff3b3b;color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.5)'; b.style.position = 'fixed'; b.appendChild(d); } d.textContent = TIXN > 9 ? '9+' : TIXN; }
+(function tixNewStart() { if (!S) return setTimeout(tixNewStart, 3000); if (!localStorage.getItem('gg_adm')) return setTimeout(tixNewStart, 30000); setTimeout(() => tixNewCheck(true), 7000); setInterval(() => tixNewCheck(false), 5 * 60000); })();
+setInterval(tixBadge, 1600);
+{ const TA = openTixAdm; openTixAdm = (...a) => { TIXN = 0; tixBadge(); return TA(...a); }; }
 </script>
 </body>
 </html>
