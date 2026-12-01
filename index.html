@@ -651,7 +651,9 @@ html:has(.game-ov),body:has(.game-ov){overflow:hidden!important;overscroll-behav
 .lpips i.mk:nth-child(6):after{color:#7ad07a}.lpips i.mk:nth-child(8):after{color:#5fa0f5}
 .lbar{position:relative;width:100%;height:58px;border-radius:999px;margin-top:14px;background:#17171b;border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 2px 8px rgba(0,0,0,.55);overflow:hidden;cursor:pointer}
 .lzone{position:absolute;top:8px;bottom:8px;background:linear-gradient(180deg,#6fe08a,#3cbf63);box-shadow:0 0 12px rgba(76,200,110,.35);border-radius:999px;transition:left .25s cubic-bezier(.22,1,.36,1),width .25s}
-.lneedle{position:absolute;top:5px;bottom:5px;width:6px;margin-left:-3px;border-radius:999px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.6),0 1px 3px rgba(0,0,0,.5)}
+.lneedle{position:absolute;top:5px;bottom:5px;width:6px;margin-left:-3px;border-radius:999px;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.7),0 1px 3px rgba(0,0,0,.5);will-change:left;z-index:2}
+.lzone.pop{animation:lzp .32s cubic-bezier(.22,1,.36,1)}@keyframes lzp{from{transform:scaleX(.4);opacity:.3}to{transform:none;opacity:1}}
+.lplus{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:18px;font-weight:900;color:#7ad07a;text-shadow:0 0 10px rgba(122,208,122,.7);pointer-events:none;z-index:3;animation:lpl .7s ease-out forwards}@keyframes lpl{to{transform:translate(-50%,-160%);opacity:0}}
 .lbar.ok{animation:lok .35s}.lbar.no{animation:lno .5s}
 @keyframes lok{30%{box-shadow:inset 0 2px 8px rgba(0,0,0,.55),0 0 18px rgba(76,200,110,.45);border-color:rgba(111,224,138,.6)}}
 @keyframes lno{20%,60%{transform:translateX(-8px);border-color:#e8524a}40%,80%{transform:translateX(8px)}}
@@ -2932,13 +2934,13 @@ function labRun(body, done, cl, isEnded) {
     <button class="btn white w" id="lbGo" style="font-size:24px;padding:22px;max-width:440px">STOPP</button></div>`;
   const bar = $('#lbar', body), z = $('#lz', body), n = $('#ln', body);
   let pos = 0, dir = 1, speed = .54, zw = .3, zx = 0, score = 0, alive = true, last = performance.now(), lock = false;
-  const place = () => { zx = .06 + Math.random() * (.88 - zw); z.style.left = zx * 100 + '%'; z.style.width = zw * 100 + '%'; };
+  const place = avoid => { let t = 0; do { zx = .04 + Math.random() * (.92 - zw); } while (avoid !== undefined && Math.abs(zx + zw / 2 - avoid) < zw / 2 + .12 && ++t < 30); z.style.left = zx * 100 + '%'; z.style.width = zw * 100 + '%'; z.classList.remove('pop'); void z.offsetWidth; z.classList.add('pop'); };
   place();
   const pot = () => score >= 10 ? '×6' : score >= 8 ? '×4' : score >= 6 ? '×2' : '–';
   const loop = t => {
     if (!alive || isEnded()) return;
     const dt = Math.min(.05, (t - last) / 1000); last = t;
-    if (!lock) { pos += dir * speed * dt; if (pos > 1) { pos = 1; dir = -1; } if (pos < 0) { pos = 0; dir = 1; } }
+    pos += dir * speed * dt; if (pos > 1) { pos = 1; dir = -1; } if (pos < 0) { pos = 0; dir = 1; } // läuft immer weiter – auch nach einem Treffer
     n.style.left = pos * 100 + '%';
     requestAnimationFrame(loop);
   };
@@ -2956,7 +2958,8 @@ function labRun(body, done, cl, isEnded) {
       if (TH[score]) { FX.burst(30, { cols: score >= 10 ? ['#c487f0', '#fff'] : score >= 8 ? ['#5fa0f5', '#fff'] : ['#7ad07a', '#fff'] }); SND.win(); }
       if (score >= GOAL) { finish(); return; }
       speed *= 1.1; zw = Math.max(.1, zw * .9);
-      setTimeout(() => { place(); lock = false; }, 280);
+      place(pos); const pl = document.createElement('b'); pl.className = 'lplus'; pl.textContent = '+1'; pl.style.left = pos * 100 + '%'; bar.appendChild(pl); setTimeout(() => pl.remove(), 700);
+      setTimeout(() => { lock = false; }, 120); // nur kurz gegen Doppeltipper
     } else {
       SND.err(); vib([40, 30, 60]); bar.classList.remove('ok', 'no'); void bar.offsetWidth; bar.classList.add('no'); finish();
     }
