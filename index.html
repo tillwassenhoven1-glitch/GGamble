@@ -7456,7 +7456,8 @@ function lev1(a, b) { // Abstand ≤ 1?
   let i = 0; while (i < a.length && a[i] === b[i]) i++;
   return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
 }
-function badName(n) { const t = nameNorm(n); return !!t && (BAD_N.some(w => w && t.includes(w)) || BAD_RX.some(r => r.test(t)) || BAD_DYN.some(w => t.includes(w) || (w.length >= 5 && lev1(t, w)))); }
+const ALLOW_N = ['nicklas', 'niklas'].map(w => nameNorm(w)); // ✅ ausdrücklich erlaubte Namen
+function badName(n) { const t = nameNorm(n); if (ALLOW_N.includes(t)) return false; return !!t && (BAD_N.some(w => w && t.includes(w)) || BAD_RX.some(r => r.test(t)) || BAD_DYN.some(w => t.includes(w) || (w.length >= 5 && lev1(t, w)))); }
 const nbHit = () => !!(S && S.nbN && S.nbN === String(S.name).toLowerCase()); // Name vom Admin gesperrt
 const meBadName = () => !!(S && !isOwner(S.lbId) && (badName(S.name) || badName(S.disp) || nbHit()));
 function nbMark(x) { if (x && !x.me && !isOwner(x.id || x.k) && (badName(x.name) || badName(x.disp))) { x.nbn = 1; x.disp = 'Gesperrter Name'; } return x; }
