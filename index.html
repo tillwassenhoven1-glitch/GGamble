@@ -4655,12 +4655,27 @@ async function dmSend(to, txt) {
   const r = await fsCreate('dm', null, { von: fstr(me), an: fstr(to), disp: fstr(S.disp), txt: fstr(txt.slice(0, 300)), ts: fint(ts), cts: fstr(c + '|' + padTs(ts)), ats: fstr(to + '|' + padTs(ts)) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
 }
-async function frAdd(name, disp) {
+/* 🔎 Spieler auch über Anzeigenamen / Groß-Kleinschreibung finden (Namens-Eintrag fehlt z. B. nach dem Reset) */
+async function frFind(input) {
+  const raw = String(input || '').trim(), low = raw.toLowerCase(); if (!raw) return null;
+  const hit = r => r && r.name ? { k: String(r.name).trim().toLowerCase(), d: r.disp || r.name } : null;
+  for (const [fp, v] of [['name', raw], ['name', low], ['disp', raw]]) {
+    try { const r = await fsQuery0({ from: [{ collectionId: 'rang' }], where: { fieldFilter: { field: { fieldPath: fp }, op: 'EQUAL', value: fstr(v) } }, limit: 1 }); if (r.length) return hit(r[0]); } catch (e) { }
+  }
+  try { // letzter Versuch: aktive Spieler der letzten 60 Tage durchsuchen (ohne Groß-/Kleinschreibung)
+    const all = await fsQuery0({ from: [{ collectionId: 'rang' }], where: { fieldFilter: { field: { fieldPath: 'ts' }, op: 'GREATER_THAN', value: fint(Date.now() - 60 * 864e5) } }, limit: 1000 });
+    const m = all.find(r => String(r.name || '').trim().toLowerCase() === low) || all.find(r => String(r.disp || '').trim().toLowerCase() === low);
+    if (m) return hit(m);
+  } catch (e) { }
+  return null;
+}
+async function frAdd(name, disp, found) {
   const k = String(name || '').trim().toLowerCase();
   if (!k) return;
   if (k === meKey()) return toast('Das bist du selbst 😄', 'bad');
   if (isFriend(k)) return toast('Ist schon dein Freund ✓');
-  let ok = false; try { ok = await nameTaken(k); if (!ok) { const r = await fsQuery0({ from: [{ collectionId: 'rang' }], where: { fieldFilter: { field: { fieldPath: 'name' }, op: 'EQUAL', value: fstr(k) } }, limit: 1 }); ok = r.length > 0; } } catch (e) { return toast('Keine Verbindung', 'bad'); } // auch Spieler finden, deren Namens-Eintrag fehlt
+  let ok = !!found; if (!ok) try { ok = await nameTaken(k); } catch (e) { }
+  if (!ok) { const f = await frFind(name); if (f) { if (f.k === meKey()) return toast('Das bist du selbst 😄', 'bad'); if (isFriend(f.k)) return toast('Ist schon dein Freund ✓'); return frAdd(f.k, disp || f.d, 1); } }
   if (!ok) return toast(`Spieler „${esc(name)}“ gibt es nicht`, 'bad');
   frList().push({ k, d: (disp || name).trim(), t: Date.now() }); save();
   // 👋-Nachricht nur EINMAL pro Person – nicht wieder, wenn man sich nochmal hinzufügt (oder der andere schon geschrieben hat)
@@ -6734,8 +6749,8 @@ function clBind(B, c, mem, redraw) {
     if (mem.some(r => String(r.name).toLowerCase() === n)) return toast('Ist schon im Clan ✓');
     if (mem.length >= CLAN_MAX) return toast(`Der Clan ist voll (${CLAN_MAX}).`, 'bad');
     ib.disabled = true;
-    try { if (!await nameTaken(n)) { ib.disabled = false; return toast(`Spieler „${esc(n)}“ gibt es nicht`, 'bad'); }
-      await dmSend(n, `¤CINV|${tag}|${cname}`); SND.win(); toast(`📨 Einladung an ${esc(n)} geschickt`, 'good'); $('#clInvN', B).value = ''; }
+    try { let n2 = n; if (!await nameTaken(n).catch(() => false)) { const f = await frFind(n); if (!f) { ib.disabled = false; return toast(`Spieler „${esc(n)}“ gibt es nicht`, 'bad'); } n2 = f.k; }
+      await dmSend(n2, `¤CINV|${tag}|${cname}`); SND.win(); toast(`📨 Einladung an ${esc(n)} geschickt`, 'good'); $('#clInvN', B).value = ''; }
     catch (e) { toast('Hat nicht geklappt – Internet?', 'bad'); }
     ib.disabled = false;
   };
@@ -8215,8 +8230,8 @@ setInterval(() => { const p = petOf(); if (!p || document.hidden) return; const 
 /* 🔧 Eigener Namens-Eintrag fehlt (z. B. nach dem Server-Neustart) → automatisch wieder anlegen, damit Freunde einen finden */
 (function nameHeal() {
   if (!S || !S.lbId) return setTimeout(nameHeal, 4000);
-  if (typeof onlineOn !== 'function' || !onlineOn()) return;
-  setTimeout(async () => { try { if (!await nameTaken(meKey())) await claimName(meKey(), S.lbId); } catch (e) { } }, 6000);
+  if (typeof onlineOn !== 'function' || !onlineOn()) return setTimeout(nameHeal, 15000);
+  setTimeout(async () => { try { if (!await nameTaken(meKey())) await claimName(meKey(), S.lbId); } catch (e) { setTimeout(nameHeal, 60000); } }, 6000);
 })();
 
 /* 🔔 Admins: neue Tickets beim Reinkommen anzeigen (+ alle 5 Min. prüfen) */
