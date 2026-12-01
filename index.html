@@ -3567,7 +3567,7 @@ function openSettings() {
       <div class="it"><span class="lbl">Sound</span><button class="tog ${S.set.snd !== false ? 'on' : ''}" data-t="snd"></button></div>
       <div class="it"><span class="lbl">Vibration</span><button class="tog ${S.set.vib !== false ? 'on' : ''}" data-t="vib"></button></div>
     </div>
-    <div class="lbl2">✏️ Namen ändern (Login-Name, 1× pro Woche)</div><input class="inp" id="rnN" maxlength="18" placeholder="Neuer Name" autocomplete="off"><div class="row" style="margin-top:8px"><input class="inp" type="password" id="rnP" placeholder="Dein Passwort"><button class="btn dark sm" id="rnGo">OK</button></div>
+    <div class="lbl2">✏️ Namen ändern (Login-Name)</div><input class="inp" id="rnN" maxlength="18" placeholder="Neuer Name" autocomplete="off"><div class="row" style="margin-top:8px"><input class="inp" type="password" id="rnP" placeholder="Dein Passwort"><button class="btn dark sm" id="rnGo">OK</button></div>
     <div class="lbl2">Passwort ändern</div><div class="row"><input class="inp" type="password" id="nPw" placeholder="Neues Passwort"><button class="btn dark sm" id="sPw">OK</button></div>
     <div class="lbl2">Spielstand-Code (zum Übertragen auf ein anderes Gerät)</div>
     <div class="two"><button class="btn dark sm" id="exp">Code kopieren</button><button class="btn dark sm" id="imp">Code laden</button></div>
@@ -3971,7 +3971,7 @@ async function idRestore() {
   } catch (e) { }
 }
 /* ✏️ Login-Namen ändern: neues Konto-Dokument + neuer Name, alter Bestenlisten-Eintrag wird ausgeblendet */
-const REN_CD = 7 * 864e5; let renOldCid = '';
+const REN_CD = 0; let renOldCid = '';
 async function renameAcc(name, pw, force) {
   name = String(name || '').trim(); const key = name.toLowerCase(), old = ACC, all = Accounts.all(), a = all[old];
   const bad = t => { toast(t, 'bad'); SND.err(); };
@@ -4814,7 +4814,7 @@ function fdWait(D) {
   $('#fdC', o).onclick = () => { fdSet(D.id, { s: 'cancel', bi: '' }).catch(() => { }); stop('Herausforderung abgebrochen'); };
   const iv = setInterval(async () => {
     if (done) return;
-    if (Date.now() - t0 > 60000) { fdSet(D.id, { s: 'cancel', bi: '' }).catch(() => { }); return stop('Keine Antwort – Herausforderung abgelaufen.'); }
+    if (Date.now() - t0 > 100000) { fdSet(D.id, { s: 'cancel', bi: '' }).catch(() => { }); return stop('Keine Antwort – Herausforderung abgelaufen.'); }
     let d; try { d = await fdGet(D.id); } catch (e) { return; }
     if (done) return;
     if (d.s === 'no') return stop(`${D.opp} hat abgelehnt.`);
@@ -4835,7 +4835,7 @@ async function fdInbox() {
   if (!S || !onlineOn() || FDX.cur || document.hidden) return;
   try {
     const n = await fsQuery({ from: [{ collectionId: 'duelle' }], where: fEq('bi', meKey()), limit: 5 });
-    const d = n.find(x => x.s === 'inv' && Date.now() - (x.ts || 0) < 60000 && !FDX.seen.has(x.id));
+    const d = n.find(x => x.s === 'inv' && Date.now() - (x.ts || 0) < 95000 && !FDX.seen.has(x.id));
     if (d) { FDX.seen.add(d.id); fdIncoming(d); }
   } catch (e) { }
 }
@@ -5130,7 +5130,7 @@ async function fdRecover() {
     }
   } catch (e) { }
 }
-function fdStart() { if (FDX.iv || !onlineOn()) return; setTimeout(fdRecover, 3000); setInterval(() => { if (S && S.fdPend && !FDX.cur) fdRecover(); }, 60000); FDX.iv = setInterval(() => { if (!document.hidden) fdInbox(); }, 60000); setTimeout(fdInbox, 4000); }
+function fdStart() { if (FDX.iv || !onlineOn()) return; setTimeout(fdRecover, 3000); setInterval(() => { if (S && S.fdPend && !FDX.cur) fdRecover(); }, 60000); FDX.iv = setInterval(() => { if (!document.hidden && (FDX.fast || (Date.now() - (FDX.last || 0) > 60000))) { FDX.last = Date.now(); fdInbox(); } }, 15000); FDX.fast = (() => { try { return frList().length > 0; } catch (e) { return false; } })(); setInterval(() => { try { FDX.fast = frList().length > 0; } catch (e) { } }, 30000); setTimeout(fdInbox, 4000); }
 
 /* Spielerprofil: Freund hinzufügen / Nachricht schreiben */
 (() => {
