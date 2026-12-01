@@ -5383,6 +5383,16 @@ async function giftVerify(g) {
     return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pm, sg, msg) ? 2 : false;
   } catch (e) { return false; }
 }
+/* 🎟️ Ticket-Antworten (tx-Geschenke) aller Admins laden → id → { st, msg, ts, von } */
+let TXA = null, TXA_T = 0;
+async function tixAnsLoad(force) {
+  if (TXA && !force && Date.now() - TXA_T < 60000) return TXA;
+  const d = await fsQuery0({ from: [{ collectionId: 'gifts' }], where: { fieldFilter: { field: { fieldPath: 'k' }, op: 'EQUAL', value: fstr('tx') } }, limit: 500 });
+  const A = {};
+  for (const g of d) { const to = String(g.to || ''), id = to.startsWith('¤bt:') ? to.slice(4).split('|')[0] : String(g.x || ''); if (!id) continue; const ts = +g.ts || 0;
+    if (!A[id] || A[id].ts < ts) A[id] = { st: Math.max(1, Math.min(3, Math.round(+g.amt) || 2)), msg: g.msg || '', ts, von: g.von || '' }; }
+  TXA = A; TXA_T = Date.now(); return A;
+}
 async function giftSend(to, amt, msg, k = 'm', x = '', von = '') {
   if (!ADM_KEY) { const c = localStorage.getItem('gg_adm'); if (!c || !await admUnlock(c)) throw new Error('key'); }
   const ts0 = Date.now(); to = to + '|' + padTs(ts0); // „name|zeit“ → Empfänger holt nur neue Geschenke (spart Lesevorgänge); '*' = an alle online
@@ -7924,6 +7934,8 @@ async function openTixAdm() {
   try { docs = await fsQuery0({ from: [{ collectionId: 'dm' }], where: rangeQ('ats', '¤tix', Date.now() - 30 * 864e5), orderBy: [{ field: { fieldPath: 'ats' }, direction: 'DESCENDING' }], limit: 300 }); } catch (e) { }
   const T = docs.map(d => { const m = TIX_RE.exec(d.txt || ''); return m && { id: d.id, von: d.von, disp: d.disp || d.von, ts: +d.ts || 0, cat: m[1], page: m[2], img: m[3] === '1', t: m[4] }; }).filter(Boolean).sort((a, b) => b.ts - a.ts);
   T.forEach(x => { x.c = isBA(x) ? 'ba' : x.cat; });
+  // 🔄 Status/Antworten aller Admins übernehmen (nicht nur von diesem Gerät)
+  try { const A = await tixAnsLoad(true); T.forEach(x => { const a = A[x.id]; if (!a) return; if (!ST[x.id] || a.ts > (+(ST['_t' + x.id]) || 0)) { ST[x.id] = a.st; ST['_t' + x.id] = a.ts; if (a.msg) NT[x.id] = a.msg; x.by = a.von; } }); saveT(); } catch (e) { }
   const CATS = { a: ['📋', 'Alle', '#888'], b: ['🐞', 'Fehler', '#ff6b6b'], i: ['💡', 'Ideen', '#f3d27a'], f: ['❓', 'Fragen', '#5ab0ff'], ba: ['🧪', 'Bewerbungen', '#b07aff'] };
   const stOf = x => ST[x.id] || 0;
   const ago = ts => { const m = Math.round((Date.now() - ts) / 6e4); return m < 1 ? 'gerade' : m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : new Date(ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }); };
@@ -7939,9 +7951,9 @@ async function openTixAdm() {
       return `<div class="tk ${x.ts > SEEN ? 'new' : ''}" data-id="${x.id}" style="--tc:${C[2]}">
         <div class="th"><span class="tcat">${C[0]} ${ba ? 'Bewerbung' : C[1].replace(/n$/, '')}</span>${x.ts > SEEN ? '<span style="color:#f3d27a;font-weight:800">NEU</span>' : ''}<span class="tst">${TIX_ST[s][0]} ${TIX_ST[s][1]}</span></div>
         <div class="ttx">${esc(x.t.replace(/^🧪 Beta-Bewerbung:\s*/, ''))}</div>
-        <div class="tmeta">👤 <b style="color:#fff">@${esc(x.von)}</b> · 🕒 ${ago(x.ts)} · 📍 ${esc(x.page)}</div>
+        <div class="tmeta">👤 <b style="color:#fff">@${esc(x.von)}</b> · 🕒 ${ago(x.ts)} · 📍 ${esc(x.page)}${x.by ? ` · ✍️ beantwortet von <b>${esc(x.by)}</b>` : ''}</div>
         ${x.img ? `<button class="btn dark xs" data-img="${x.id}" style="margin-top:8px">📸 Screenshot ansehen</button>` : ''}
-        ${NT[x.id] ? `<div class="tinfo" style="background:#1a160a">💬 Deine Antwort: ${esc(NT[x.id])}</div>` : ''}${KY[x.id] ? `<div class="tinfo" style="background:#0f1a10">🔑 <b class="num">${KY[x.id]}</b> · nur für @${esc(x.von)}</div>` : ''}
+        ${NT[x.id] ? `<div class="tinfo" style="background:#1a160a">💬 Antwort: ${esc(NT[x.id])}</div>` : ''}${KY[x.id] ? `<div class="tinfo" style="background:#0f1a10">🔑 <b class="num">${KY[x.id]}</b> · nur für @${esc(x.von)}</div>` : ''}
         <textarea class="inp tnote" maxlength="400" rows="2" placeholder="💬 Antwort dazuschreiben (optional, bis 400 Zeichen) …" style="resize:vertical;font:inherit"></textarea>
         <div class="tact">${(ba ? [[1, '🟡 In Arbeit'], [2, '✅ Annehmen + 🔑'], [3, '❌ Ablehnen']] : [[1, '🟡 Wird gemacht'], [2, '✅ Erledigt'], [3, '❌ Ablehnen']]).map(([v, t]) => `<button class="btn ${s === v ? 'gold' : 'dark'} xs" data-st="${v}">${t}</button>`).join('')}</div></div>`; }).join('') : '<div class="empty">Keine Tickets hier 🎉</div>';
   };
@@ -8259,7 +8271,8 @@ async function tixNewCheck(show) {
   let seen = 0; try { seen = +localStorage.getItem('gg_tixseen') || 0; } catch (e) { }
   try {
     const d = await fsQuery0({ from: [{ collectionId: 'dm' }], where: rangeQ('ats', '¤tix', Math.max(seen, Date.now() - 14 * 864e5) + 1), limit: 50 });
-    const n = d.filter(x => /^¤TIX\|/.test(x.txt || '') && (+x.ts || 0) > seen).length;
+    let n = d.filter(x => /^¤TIX\|/.test(x.txt || '') && (+x.ts || 0) > seen).length;
+    if (n) try { const A = await tixAnsLoad(); n = d.filter(x => /^¤TIX\|/.test(x.txt || '') && (+x.ts || 0) > seen && !A[x.id]).length; } catch (e) { }
     const grew = n > TIXN; TIXN = n; tixBadge();
     if (n && (show || grew)) tixPop(n);
   } catch (e) { }
