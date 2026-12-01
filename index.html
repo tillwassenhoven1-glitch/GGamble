@@ -3725,7 +3725,8 @@ function showLogin() {
   $('#login').classList.remove('hidden');
   let reg = !Object.keys(Accounts.all()).length || true;
   const setMode = r => { reg = r; $('#tReg').classList.toggle('on', r); $('#tLog').classList.toggle('on', !r); $('#lPw2').classList.toggle('hidden', !r); $('#lGo').textContent = r ? 'Konto erstellen' : 'Anmelden'; $('#lErr').textContent = ''; };
-  setMode(Object.keys(Accounts.all()).length === 0);
+  let _nr = false; try { _nr = !!sessionStorage.getItem('gg_newacc'); sessionStorage.removeItem('gg_newacc'); } catch (e) { }
+  setMode(_nr || Object.keys(Accounts.all()).length === 0);
   $('#tReg').onclick = () => setMode(true); $('#tLog').onclick = () => setMode(false);
   const go_ = async () => {
     const name = $('#lName').value.trim(), pw = $('#lPw').value, key = name.toLowerCase(), all = Accounts.all(), err = t => { $('#lErr').textContent = t; SND.err(); };
@@ -5450,7 +5451,9 @@ function banCheck() {
   }
   const m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60, perm = left > 3e11;
   const t = document.getElementById('banT'); if (t) t.textContent = perm ? 'Dauerhaft' : m >= 1440 ? `${Math.floor(m / 1440)} T. ${Math.floor(m % 1440 / 60)} Std.` : `${m}:${String(sec).padStart(2, '0')}`;
-  if (perm) { const pp = ov.querySelector('p'); if (pp && !pp.dataset.p) { pp.dataset.p = 1; pp.textContent = 'Der Besitzer hat dich dauerhaft gesperrt.'; } }
+  if (perm) { const pp = ov.querySelector('p'); if (pp && !pp.dataset.p) { pp.dataset.p = 1; pp.textContent = 'Der Besitzer hat dich dauerhaft gesperrt.'; }
+    if (!document.getElementById('banNew')) { ov.insertAdjacentHTML('beforeend', `<p style="color:#a8a8b0;font-size:15px;margin:10px 0 0;max-width:340px">Dieses Konto bleibt gesperrt. Du kannst aber mit einem neuen Konto von vorne anfangen.</p><button class="btn gold" id="banNew" style="margin-top:6px;padding:14px 22px">🆕 Neuen Account erstellen</button>`);
+      document.getElementById('banNew').onclick = () => { try { persist(); } catch (e) { } localStorage.removeItem(SES_KEY); try { sessionStorage.setItem('gg_newacc', '1'); } catch (e) { } location.reload(); }; } }
 }
 setInterval(() => { if (S) banCheck(); }, 1000);
 function giftStart() { if (!onlineOn()) return; setTimeout(giftPoll, 2500); setInterval(giftPoll, 30000); /* 🎁 Geschenke schneller (eigenes Chat-Projekt) */ document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(giftPoll, 1500); }); setTimeout(() => typeof bcPoll === 'function' && bcPoll(), 3500); setInterval(() => typeof bcPoll === 'function' && !document.hidden && bcPoll(), 45000); /* 📢 Ansagen, Umfragen, Wartung */ document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof bcPoll === 'function') setTimeout(bcPoll, 800); }); }
