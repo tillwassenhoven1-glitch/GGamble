@@ -912,6 +912,8 @@ body.inmach #app *{animation-play-state:paused!important}
 <canvas id="fx"></canvas>
 
 <script>
+const typingIn = e => { const t = e && e.target; return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '')); }; // ⌨️ beim Tippen keine Spiel-Tasten abfangen
+
 /* 🔥 Firebase-Zähler: zählt Lese-/Schreibvorgänge dieses Geräts pro Bereich (für die Admin-Statistik) */
 /* 🧩 Firebase auf mehrere Projekte verteilen: Bereich → Projekt. Leer = alles im Haupt-Projekt.
    Haupt-Projekt (ggamble-fa902) behält: konten, namen (Spielstände bleiben, wo sie sind) */
@@ -2971,7 +2973,7 @@ function labRun(body, done, cl, isEnded) {
   };
   const pd = e => { e.preventDefault(); e.stopPropagation(); press(); };
   $('#lbGo', body).addEventListener('pointerdown', pd); bar.addEventListener('pointerdown', pd);
-  const key = e => { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); press(); } };
+  const key = e => { if (!bar.isConnected) { removeEventListener('keydown', key); return; } if (typingIn(e)) return; if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); press(); } };
   addEventListener('keydown', key); cl.push(() => removeEventListener('keydown', key));
 }
 
@@ -7654,7 +7656,7 @@ function mtRunner(cv) {
   reset();
   const jump = () => { if (!document.getElementById('mtOv')) return; if (st.dead) { reset(); st.run = true; return; } if (!st.run) st.run = true; if (st.y === 0) { st.vy = 11.5; try { SND.click(); } catch (e) { } } };
   cv.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
-  const key = e => { if (!document.getElementById('mtOv')) { removeEventListener('keydown', key); return; } if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); } };
+  const key = e => { if (!document.getElementById('mtOv')) { removeEventListener('keydown', key); return; } if (typingIn(e)) return; if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); } };
   addEventListener('keydown', key);
   const dino = (x, y, dead) => { // eigener Pixel-Dino
     c.fillStyle = dead ? '#ff6b6b' : '#f3d27a';
