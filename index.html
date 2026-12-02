@@ -4338,7 +4338,8 @@ async function renderClan(el) {
         if (typeof lbhLoad === 'function') await lbhLoad(true);
         const live = (await clanList()).some(c => clShow(c.id).toUpperCase() === tag);
         if (live) { this.disabled = false; return toast('Das Kürzel gibt es schon – nimm ein anderes.', 'bad'); }
-        let id = tag, r = await fsCreate('clans', id, { name: fstr(name), tag: fstr(id), own: fstr(S.name), ts: fint(Date.now()) });
+        let id = tag; if (typeof clDel === 'function' && clDel(tag)) id = tag + '~' + Date.now().toString(36); // Kürzel war schon mal gelöscht → frische ID
+        let r = await fsCreate('clans', id, { name: fstr(name), tag: fstr(id), own: fstr(S.name), ts: fint(Date.now()) });
         if (r.status === 409) { id = tag + '~' + Date.now().toString(36); r = await fsCreate('clans', id, { name: fstr(name), tag: fstr(id), own: fstr(S.name), ts: fint(Date.now()) }); } // altes Kürzel wurde gelöscht → neue ID
         if (r.status === 409) { this.disabled = false; return toast('Das Kürzel gibt es schon – nimm ein anderes.', 'bad'); }
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -6757,7 +6758,9 @@ PAGES.tisch = renderTisch;
 /* ================= 🏢 Clans 0.4.3: Einladungen, Rollen, Kicken, Admin-Löschen ================= */
 const isAdm = () => !!(typeof ADM_KEY !== 'undefined' && ADM_KEY && ADM_ROLE === 'own');
 const isMod = () => !!(typeof ADM_KEY !== 'undefined' && ADM_KEY && ADM_ROLE === 'mod');
-const clDel = tag => !!(LBH && LBH.set && LBH.set.has('c:' + String(tag).toLowerCase()));
+const clDel = (tag, cts) => { const k = 'c:' + String(tag).toLowerCase(); if (!(LBH && LBH.set && LBH.set.has(k))) return false;
+  // 🛡️ Alte Lösch-Markierung (von einem früheren Clan mit gleichem Kürzel) löscht keinen NEUEN Clan
+  if (cts) { const g = (LBH.vb || {})[k]; if (g && +g.ts && +g.ts < +cts) return false; } return true; };
 const clInvOk = tag => !!(S.clInv && S.clInv[tag] && Date.now() - S.clInv[tag].ts < 7 * 864e5);
 /* 👑 Wer ist Leiter? Admin-Festlegung (l:tag|name) > Gründer (wenn noch im Clan & aktiv) > erster Clan-Admin > reichstes Mitglied */
 const CL_LEAD = {};
@@ -6865,7 +6868,7 @@ async function clanCheck(list) {
   }
 }
 { const P0 = payCheck; payCheck = list => { P0(list); clanCheck(list).catch(() => { }); }; }
-{ const C0 = clanList; clanList = async () => { if (typeof lbhLoad === 'function') await lbhLoad(); if (S && S.clan && clDel(S.clan.tag)) { const t = S.clan.tag; S.clan = null; save(); lbLast = ''; pushScore(true); toast(`🗑️ Der Clan [${esc(clShow(t))}] wurde vom Admin gelöscht`, 'bad', 6000); } return (await C0()).filter(c => !clDel(c.id)); }; }
+{ const C0 = clanList; clanList = async () => { if (typeof lbhLoad === 'function') await lbhLoad(); if (S && S.clan && clDel(S.clan.tag, S.clan.ts)) { const t = S.clan.tag; S.clan = null; save(); lbLast = ''; pushScore(true); toast(`🗑️ Der Clan [${esc(clShow(t))}] wurde vom Admin gelöscht`, 'bad', 6000); } return (await C0()).filter(c => !clDel(c.id)); }; }
 { const T0 = clanTop; clanTop = async () => (await T0()).filter(c => !clDel(c.tag)); }
 // Mich selbst immer in meinem Clan anzeigen (die Online-Liste ist bis zu 5 Min. zwischengespeichert)
 { const M0 = clanMembers; clanMembers = async tag => { const mem = (await M0(tag)).filter(r => String(r.name).toLowerCase() !== meKey() || (S.clan && S.clan.tag === tag));
@@ -6879,7 +6882,7 @@ GIFT_K.ck = ['🚪', 'Clan-Kick']; GIFT_K.cdel = ['🗑️', 'Clan gelöscht'];
   return G0(g, all);
 }; }
 // gelöschter Clan → Mitglieder fliegen raus
-setInterval(async () => { try { if (S && S.clan && onlineOn()) { await lbhLoad(); if (clDel(S.clan.tag)) { const t = S.clan.tag; S.clan = null; save(); lbLast = ''; pushScore(true); toast(`🗑️ Der Clan [${esc(clShow(t))}] wurde vom Admin gelöscht`, 'bad', 6000); if (curPage === 'clan') go('clan', true); } } } catch (e) { } }, 120000);
+setInterval(async () => { try { if (S && S.clan && onlineOn()) { await lbhLoad(); if (clDel(S.clan.tag, S.clan.ts)) { const t = S.clan.tag; S.clan = null; save(); lbLast = ''; pushScore(true); toast(`🗑️ Der Clan [${esc(clShow(t))}] wurde vom Admin gelöscht`, 'bad', 6000); if (curPage === 'clan') go('clan', true); } } } catch (e) { } }, 120000);
 
 /* ================= 🔐 Neuer Cheatcode: alle müssen ihn neu eingeben ================= */
 const CHEAT_V = 2;
