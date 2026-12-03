@@ -886,7 +886,7 @@ body.inmach #app *{animation-play-state:paused!important}
     <div class="err" id="lErr"></div>
     <button class="btn white w" id="lGo">Los geht's</button>
     <button class="btn dark w" id="lImp" style="margin-top:10px;font-size:15px">📋 Konto von anderem Gerät holen (Spielstand-Code)</button>
-    <p class="small">Dein Konto wird in diesem Browser gespeichert – du bleibst eingeloggt.<br>Kein echtes Geld, keine Käufe, keine Werbung.<br><span id="lVer" style="opacity:.6"></span></p>
+    <p class="small">Dein Konto wird in diesem Browser gespeichert – du bleibst eingeloggt.<br>Kein echtes Geld, keine Käufe.<br><span id="lVer" style="opacity:.6"></span></p>
   </div>
 </div>
 
@@ -8321,7 +8321,7 @@ async function tixNewCheck(show) {
 }
 /* 📣 Einblendung oben rechts – auch mitten im Spiel */
 function tixPop(n) {
-  if (!document.getElementById('tixPopCss')) { const st = document.createElement('style'); st.id = 'tixPopCss'; st.textContent = '#tixPop{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:10001;max-width:min(320px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#2a2140,#1a1528);border:1px solid #ffd54a;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 3px rgba(255,213,74,.15);color:#fff;cursor:pointer;font-size:14px;line-height:1.3;transform:translateX(120%);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .3s}#tixPop.on{transform:none;opacity:1}#tixPop .ti{font-size:26px;animation:tixWig 1.2s ease-in-out infinite}#tixPop .tx{flex:1}#tixPop .tx small{display:block;color:#ffd54a;font-weight:700;margin-top:2px}#tixPop .tc{opacity:.6;font-size:18px;padding:0 2px}@keyframes tixWig{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-6deg)}}'; document.head.appendChild(st); }
+  if (!document.getElementById('tixPopCss')) { const st = document.createElement('style'); st.id = 'tixPopCss'; st.dataset.dyn = '1'; st.textContent = '#tixPop{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:10001;max-width:min(320px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#2a2140,#1a1528);border:1px solid #ffd54a;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 3px rgba(255,213,74,.15);color:#fff;cursor:pointer;font-size:14px;line-height:1.3;transform:translateX(120%);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .3s}#tixPop.on{transform:none;opacity:1}#tixPop .ti{font-size:26px;animation:tixWig 1.2s ease-in-out infinite}#tixPop .tx{flex:1}#tixPop .tx small{display:block;color:#ffd54a;font-weight:700;margin-top:2px}#tixPop .tc{opacity:.6;font-size:18px;padding:0 2px}@keyframes tixWig{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-6deg)}}'; document.head.appendChild(st); }
   let el = document.getElementById('tixPop');
   if (!el) { el = document.createElement('div'); el.id = 'tixPop'; document.body.appendChild(el); }
   el.innerHTML = `<span class="ti">🎟️</span><span class="tx"><b>${n} neue${n === 1 ? 's' : ''} Ticket${n === 1 ? '' : 's'}</b><small>Antippen → Ticket-Menü</small></span><span class="tc">✕</span>`;
@@ -8335,6 +8335,34 @@ function tixBadge() { const b = document.getElementById('tixB'); if (!b) return;
 (function tixNewStart() { if (!S) return setTimeout(tixNewStart, 3000); if (!localStorage.getItem('gg_adm')) return setTimeout(tixNewStart, 30000); setTimeout(() => tixNewCheck(true), 7000); setInterval(() => tixNewCheck(false), 2 * 60000); })();
 setInterval(tixBadge, 1600);
 { const TA = openTixAdm; openTixAdm = (...a) => { TIXN = 0; tixBadge(); return TA(...a); }; }
+
+/* ================= 📢 Werbung (Partner-Anzeigen) – Bild in /ads, mit „Anzeige“-Kennzeichnung ================= */
+const ADS = [
+  { id: 'rewe-kw49', img: 'ads/rewe-kw49.jpg', alt: 'REWE – Weihnachtsmarktfreude mit Top-Angeboten', url: 'https://www.rewe.de/angebote/', from: Date.UTC(2026, 10, 30, 23, 0), until: Date.UTC(2026, 11, 6, 22, 59) },
+];
+const adNow = () => ADS.find(a => Date.now() >= a.from && Date.now() <= a.until);
+function adOpen(a) {
+  sheet(`<div class="row sb"><h2>🛒 Angebote</h2><button class="x" data-close>${icon('x')}</button></div>
+    <div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin-bottom:6px">Anzeige</div>
+    <img src="${a.img}" alt="${esc(a.alt)}" style="width:100%;border-radius:16px;display:block">
+    <a class="btn gold w" href="${a.url}" target="_blank" rel="noopener sponsored" style="margin-top:12px;text-decoration:none;display:flex;justify-content:center">Zu den Angeboten ↗</a>`);
+}
+(function adStart() {
+  if (!document.getElementById('adCss')) { const st = document.createElement('style'); st.id = 'adCss'; st.dataset.dyn = '1'; st.textContent = `#adSide{position:fixed;z-index:120;top:110px;cursor:pointer;border-radius:16px;overflow:hidden;background:#111;border:1px solid #2a2a30;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:opacity .3s,transform .3s}#adSide:hover{transform:translateY(-2px)}#adSide img{display:block;width:100%}#adSide .adl,.adCard .adl{position:absolute;top:6px;left:6px;font-size:10px;font-weight:800;letter-spacing:.06em;background:rgba(0,0,0,.65);color:#fff;padding:2px 7px;border-radius:6px;text-transform:uppercase}.adCard{position:relative;display:block;margin:14px 0;border-radius:18px;overflow:hidden;cursor:pointer;border:1px solid #2a2a30;max-height:190px}.adCard img{display:block;width:100%;height:190px;object-fit:cover;object-position:top}`; document.head.appendChild(st); }
+  const draw = () => {
+    const a = adNow(), m = document.getElementById('main'); let el = document.getElementById('adSide');
+    const free = m ? Math.min(m.getBoundingClientRect().left, innerWidth - m.getBoundingClientRect().right) : 0;
+    const show = a && S && curPage === 'halle' && free >= 170 && !document.querySelector('.full:not(.hidden)');
+    if (!show) { if (el) el.style.display = 'none'; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'adSide'; document.body.appendChild(el); }
+    if (el.dataset.id !== a.id) { el.dataset.id = a.id; el.innerHTML = `<img src="${a.img}" alt="${esc(a.alt)}"><span class="adl">Anzeige</span>`; el.onclick = () => adOpen(a); }
+    const w = Math.min(260, free - 32); el.style.width = w + 'px'; el.style.left = '16px'; el.style.display = '';
+  };
+  setInterval(draw, 1000); addEventListener('resize', draw);
+})();
+// 📱 Schmale Bildschirme: Anzeige als Karte in der Spielhalle
+{ const H = PAGES.halle; PAGES.halle = el => { H(el); try { const a = adNow(), m = document.getElementById('main'); if (!a || !m) return; const r = m.getBoundingClientRect(); if (Math.min(r.left, innerWidth - r.right) >= 170) return;
+  const t = $('.halle-top', el); if (!t) return; t.insertAdjacentHTML('afterend', `<div class="adCard" id="adCard"><img src="${a.img}" alt="${esc(a.alt)}"><span class="adl">Anzeige</span></div>`); $('#adCard', el).onclick = () => adOpen(a); } catch (e) { } }; }
 </script>
 </body>
 </html>
