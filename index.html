@@ -886,7 +886,7 @@ body.inmach #app *{animation-play-state:paused!important}
     <div class="err" id="lErr"></div>
     <button class="btn white w" id="lGo">Los geht's</button>
     <button class="btn dark w" id="lImp" style="margin-top:10px;font-size:15px">📋 Konto von anderem Gerät holen (Spielstand-Code)</button>
-    <p class="small">Dein Konto wird in diesem Browser gespeichert – du bleibst eingeloggt.<br>Kein echtes Geld, keine Käufe.<br><span id="lVer" style="opacity:.6"></span></p>
+    <p class="small">Dein Konto wird in diesem Browser gespeichert – du bleibst eingeloggt.<br>Kein echtes Geld, keine Käufe, keine Werbung.<br><span id="lVer" style="opacity:.6"></span></p>
   </div>
 </div>
 
@@ -8337,9 +8337,7 @@ setInterval(tixBadge, 1600);
 { const TA = openTixAdm; openTixAdm = (...a) => { TIXN = 0; tixBadge(); return TA(...a); }; }
 
 /* ================= 📢 Werbung (Partner-Anzeigen) – Bild in /ads, mit „Anzeige“-Kennzeichnung ================= */
-const ADS = [
-  { id: 'rewe-kw49', img: 'ads/rewe-kw49.jpg', alt: 'REWE – Weihnachtsmarktfreude mit Top-Angeboten', url: 'https://www.rewe.de/angebote/', from: Date.UTC(2026, 10, 30, 23, 0), until: Date.UTC(2026, 11, 6, 22, 59) },
-];
+const ADS = []; // aktuell keine Anzeigen
 const adNow = () => ADS.find(a => Date.now() >= a.from && Date.now() <= a.until);
 function adOpen(a) {
   sheet(`<div class="row sb"><h2>🛒 Angebote</h2><button class="x" data-close>${icon('x')}</button></div>
