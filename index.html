@@ -985,7 +985,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '0.2.5';
+const VERSION = '0.2.6';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -5875,7 +5875,7 @@ async function openDiag() {
 /* ================= 🎓 Tutorial: führt durchs echte Spiel (Spotlight auf die richtigen Knöpfe) ================= */
 const TUT_V = 2; // bei neuer Version des Tutorials hochzählen → alle sehen es nochmal
 const findCard = (page, txt) => () => [...document.querySelectorAll('#main .card')].find(c => c.textContent.includes(txt));
-const TUT = [
+const TUT0 = [
   { t: '👋 Willkommen bei GGamble!', x: 'In einer Minute zeig ich dir das Wichtigste. Du kannst jederzeit überspringen – das Tutorial findest du später in den Einstellungen.' },
   { p: 'halle', sel: '#hBalPill', t: '💰 Dein Guthaben', x: 'Dein Geld und wie viel du heute gewonnen oder verloren hast. Antippen öffnet dein Konto.' },
   { p: 'halle', sel: '#hLvl', t: '⭐ Level & Profil', x: 'Der Ring zeigt deinen Fortschritt. Höheres Level = neue Automaten, Lose und höhere Einsätze. Im Profil: Freunde einladen 🔗, als App installieren 📱 und deine Tickets 🎟️.' },
@@ -5893,9 +5893,9 @@ const TUT = [
   { t: '🎉 Fertig!', x: 'Viel Glück! Als Startbonus bekommst du gleich ein kleines Geschenk. 🍀', end: 1 },
 ];
 function tutAuto() { if (!S || (S.tutV || 0) >= TUT_V) return; const w = () => { if (!S || (S.tutV || 0) >= TUT_V) return; if (document.querySelector('.ov') || (typeof popBusy === 'function' && popBusy()) || document.querySelector('.full')) return setTimeout(w, 2500); tutStart(); }; setTimeout(w, 2500); }
-function tutStart() {
+function tutStart(steps, opt = {}) {
   if (document.getElementById('tutOv')) return;
-  let i = 0;
+  let i = 0; const TUT = steps || TUT0;
   document.body.insertAdjacentHTML('beforeend', `<div id="tutOv" style="position:fixed;inset:0;z-index:9990">
     <div id="tutHole" style="position:fixed;left:50%;top:40%;width:0;height:0;border-radius:22px;box-shadow:0 0 0 9999px rgba(0,0,0,.74),0 0 0 3px #ffd84d,0 0 30px 6px rgba(255,216,77,.55);transition:all .45s cubic-bezier(.2,.8,.2,1);pointer-events:none"></div>
     <div id="tutBox" style="position:fixed;left:50%;transform:translateX(-50%);width:min(92vw,460px);background:linear-gradient(180deg,#24242a,#18181c);border:1px solid #ffd84d66;border-radius:26px;padding:20px 20px 16px;color:#fff;box-shadow:0 20px 60px rgba(0,0,0,.6);transition:top .45s cubic-bezier(.2,.8,.2,1)">
@@ -5904,13 +5904,14 @@ function tutStart() {
       <div style="display:flex;gap:8px;margin-top:14px"><button class="btn dark" id="tutBack" style="flex:0 0 auto">←</button><button class="btn gold" id="tutNext" style="flex:1;font-size:19px">Weiter →</button></div></div></div>`);
   const ov = document.getElementById('tutOv'), hole = document.getElementById('tutHole'), box = document.getElementById('tutBox');
   const finish = done => {
-    ov.remove(); S.tutV = TUT_V; save(); go('halle');
+    ov.remove(); if (steps) { opt.done && opt.done(done); return; } S.tutV = TUT_V; save(); go('halle');
     if (done && !S.tutGift) { S.tutGift = 1; save(); setTimeout(() => { earn(r2(Math.max(100, base())), 'Tutorial'); S.energy = (S.energy || 0) + 2; save(); hdr(true); SND.win(); FX.burst(90, { coins: true }); toast(`🎁 Tutorial geschafft: +${fmt(r2(Math.max(100, base())))} und +2 ⚡`, 'good', 5000); }, 500); }
   };
   const show = async () => {
     const st = TUT[i];
     document.querySelectorAll('.ov').forEach(o => o.close ? o.close() : o.remove());
     if (st.p && curPage !== st.p) { go(st.p); await new Promise(r => setTimeout(r, 450)); }
+    if (st.pre) { try { st.pre(); } catch (e) { } await new Promise(r => setTimeout(r, 350)); }
     let el = typeof st.sel === 'function' ? st.sel() : st.sel ? document.querySelector(st.sel) : null;
     if (el && !el.offsetParent && el.id !== 'hChat' && el.id !== 'tixB') el = null;
     if (el) { el.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 250)); }
@@ -8993,14 +8994,17 @@ const WH_STEPS = [
   ['💰', 'Einsatz & Gewinn', 'Gewinn = <b>Einsatz × Quote</b>. Pro Spieltag gibt es ein Limit (steigt mit deinem Level). Setzt du die <b>gleiche Wette nochmal</b>, wird der Einsatz einfach erhöht.'],
   ['📺', 'Live ansehen', 'Nach dem Anstoß läuft das Spiel <b>1 Minute live</b>. Unter „Live & Ergebnisse“ kannst du jedes Spiel antippen und mit Spielfeld, Torschützen und Statistik zuschauen.'],
   ['📊', 'Meine Wetten', 'Dort siehst du alle Wetten: 🟢 = würde gerade gewinnen, 🟠 = würde verlieren. Oben stehen deine Statistiken – gesetzt, möglicher Gewinn und Bilanz in %. Gewinne werden automatisch ausgezahlt.']];
-function openWetHelp() {
-  let i = 0; const o = sheet(`<div class="row sb"><h2>⚽ Wetten erklärt</h2><button class="x" data-close>${icon('x')}</button></div><div id="whB"></div>`);
-  const draw = () => { const st = WH_STEPS[i]; $('#whB', o).innerHTML = `<div style="text-align:center;padding:8px 0"><div style="font-size:64px">${st[0]}</div><h3 style="font-size:24px;margin:6px 0">${st[1]}</h3><p style="font-size:17px;line-height:1.5;color:#ddd">${st[2]}</p></div>
-    <div style="display:flex;justify-content:center;gap:6px;margin:6px 0 14px">${WH_STEPS.map((_, k) => `<i style="width:8px;height:8px;border-radius:50%;background:${k === i ? '#f3d27a' : '#ffffff30'}"></i>`).join('')}</div>
-    <div class="two"><button class="btn dark" id="whP" ${i ? '' : 'disabled'}>← Zurück</button><button class="btn gold" id="whN">${i < WH_STEPS.length - 1 ? 'Weiter →' : 'Los geht’s! ⚽'}</button></div>`;
-    $('#whP', o).onclick = () => { if (i) { i--; SND.click(); draw(); } }; $('#whN', o).onclick = () => { if (i < WH_STEPS.length - 1) { i++; SND.click(); draw(); } else { S.wHelp = 1; save(); o.querySelector('[data-close]').click(); } }; };
-  draw();
-}
+const wTabClick = t => { const b = document.querySelector(`#wTabs [data-t="${t}"]`); if (b) b.click(); };
+const WET_TUT = [
+  { p: 'wetten', pre: () => wTabClick(0), sel: () => document.getElementById('wCd')?.closest('.card'), t: '📅 Spieltage', x: 'Alle 5 Minuten startet ein neuer Spieltag mit 9 Spielen. Hier läuft der Countdown bis zum Anstoß – bis dahin kannst du wetten.' },
+  { p: 'wetten', pre: () => wTabClick(0), sel: () => document.querySelector('.match .odds'), t: '👆 Tipp abgeben', x: 'Tipp auf eine Quote: 1 = Heimsieg, X = Unentschieden, 2 = Auswärtssieg. Je höher die Quote, desto mehr gewinnst du – aber desto unwahrscheinlicher ist es.' },
+  { p: 'wetten', sel: () => document.querySelector('.match [data-more]'), t: '➕ Mehr Wetten', x: 'Hinter dem Plus gibt es weitere Wetten: Über/Unter 2,5 Tore und „Beide Teams treffen“.' },
+  { p: 'wetten', pre: () => { if (!Object.keys(SLIP).length) { const ms = matchday(curMd()); SLIP[0] = { mi: 0, mk: '1', odd: ms[0].o['1'] }; wTabClick(0); } }, sel: '#slip', t: '🧾 Wettschein', x: 'Deine Tipps landen hier. Mehrere Spiele = Kombiwette (Quoten werden multipliziert, alle müssen stimmen). Einsatz eingeben, „Wette platzieren“ – fertig! Gleiche Wette nochmal = Einsatz erhöhen.' },
+  { p: 'wetten', pre: () => { SLIP = {}; wTabClick(1); }, sel: () => document.querySelector('#wBody [data-wl]'), t: '📺 Live ansehen', x: 'Nach dem Anstoß läuft jedes Spiel 1 Minute live. Tipp ein Spiel an und schau mit Spielfeld, Torschützen, Statistik und deinen Wetten zu!' },
+  { p: 'wetten', pre: () => wTabClick(2), sel: () => document.querySelector('#wBody .card'), t: '📊 Meine Wetten', x: 'Hier siehst du alle Wetten – 🟢 würde gerade gewinnen, 🟠 würde verlieren – und deine Statistik: gesetzt, möglicher Gewinn und Bilanz in %. Gewinne kommen automatisch.' },
+  { p: 'wetten', pre: () => wTabClick(0), sel: '#wHelpB', t: '❓ Nochmal ansehen', x: 'Diese Erklärung kannst du hier jederzeit wieder starten. Viel Glück bei deinen Tipps! ⚽', end: true },
+];
+function openWetHelp() { document.querySelectorAll('.ov').forEach(o => o.close ? o.close() : o.remove()); const go2 = () => tutStart(WET_TUT, { done: () => { S.wHelp = 1; save(); SLIP = {}; if (curPage === 'wetten') go('wetten', true); } }); if (curPage !== 'wetten') { go('wetten'); setTimeout(go2, 500); } else go2(); }
 { const W0 = renderWetten; renderWetten = el => { W0(el); try { const h = $('h1.t', el); if (h && !$('#wHelpB', el)) { h.insertAdjacentHTML('afterend', `<button class="btn dark sm" id="wHelpB" style="margin:-4px 0 12px">❓ So funktioniert's</button>`); $('#wHelpB', el).onclick = openWetHelp; }
   if (!S.wHelp) { S.wHelp = 1; save(); setTimeout(openWetHelp, 600); } } catch (e) { } }; PAGES.wetten = renderWetten; }
 </script>
