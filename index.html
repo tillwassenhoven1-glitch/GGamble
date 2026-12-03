@@ -3125,14 +3125,14 @@ function loadOwner() { if (!onlineOn()) return; fetch(fsDoc('namen/till'), { cac
 const ownOn = r => !!r && isOwner(r.k) && (r.me ? !!(S && S.owner) : !!r.own);
 const ME_O = () => ({ k: S.lbId, me: true });
 /* 🏅 Abzeichen vom Besitzer (signiert, für alle sichtbar) */
-const BADGES = { 9: ['👑', 'Besitzer', '#ffd84d'], 8: ['⚜️', 'Server Operator', '#ffc93c'], 2: ['🛡️', 'Admin', '#ff5a5a'], 3: ['🔨', 'Moderator', '#ffb84a'], 4: ['💎', 'VIP', '#b06aff'], 5: ['🎥', 'Creator', '#ff7ad9'], 6: ['🐞', 'Beta-Tester', '#5ad86a'], 1: ['🧪', 'Test-Account', '#4ab0ff'] };
+const BADGES = { 9: ['👑', 'Besitzer', '#ffd84d'], 8: ['⚜️', 'Server Operator', '#ffc93c'], 3: ['🔨', 'Moderator', '#ffb84a'], 4: ['💎', 'VIP', '#b06aff'], 5: ['🎥', 'Creator', '#ff7ad9'], 6: ['🐞', 'Beta-Tester', '#5ad86a'], 1: ['🧪', 'Test-Account', '#4ab0ff'] };
 const badgeOf = r => { if (!r || typeof LBH === 'undefined' || !LBH.bdg) return 0; const n = String(r.me ? S && S.name : r.name || '').toLowerCase(); return LBH.bdg[n] || 0; };
 const badgeTag = r => { const b = BADGES[badgeOf(r)]; if (!b || (badgeOf(r) === 9 && ownOn(r))) return ''; if (badgeOf(r) === 8) return ` <span class="owner sop">${b[0]} ${b[1]}</span>`; return ` <span class="owner${badgeOf(r) === 2 || badgeOf(r) === 3 ? ' lite' : ''}" style="background:${b[2]}22;color:${b[2]};border-color:${b[2]}66">${b[0]} ${b[1]}</span>`; };
 let ONLN = null; // 🟢 echte Online-Liste (gleiche Quelle wie der Online-Zähler)
 const onDot = r => { const on = r.me || (ONLN && Date.now() - ONLN.t < 300000 ? ONLN.ids.has(r.k) || ONLN.nm.has(String(r.name || '').toLowerCase()) : Date.now() - (+r.ts || 0) < 10 * 60000); return `<i class="ondot ${on ? 'on' : ''}" title="${on ? 'online' : 'offline'}"></i>`; }; // 🟢 online · 🔴 offline (über „zuletzt aktiv“ – kostet keine Lesevorgänge)
 const rkA = r => { try { const c = ownOn(r) ? '#ff4b3e' : (BADGES[badgeOf(r)] || [])[2]; return c ? ` rkrow" style="--rc:${c}` : ''; } catch (e) { return ''; } }; // 🎨 Zeile in Rang-Farbe
 const ownerTag = r => (ownOn(r) ? '<span class="owner">👑 Besitzer</span>' : '') + badgeTag(r) + (typeof rebTag === 'function' ? rebTag(r) : '') + (typeof banTag === 'function' ? banTag(r) : '');
-const nameCls = r => (typeof banOf === 'function' && r && !r.me && banOf(r.name) ? 'bannm ' : '') + (ownOn(r) ? 'ownername' : badgeOf(r) === 8 ? 'sopname' : badgeOf(r) === 2 ? 'admname' : badgeOf(r) === 3 ? 'modname' : (typeof LUX_T !== 'undefined' && LUX_T.includes(r && r.tit) ? 'luxname' : ''));
+const nameCls = r => (typeof banOf === 'function' && r && !r.me && banOf(r.name) ? 'bannm ' : '') + (ownOn(r) ? 'ownername' : badgeOf(r) === 8 ? 'sopname' : badgeOf(r) === 3 ? 'modname' : (typeof LUX_T !== 'undefined' && LUX_T.includes(r && r.tit) ? 'luxname' : ''));
 const RANG_WIP = false; // Bestenliste ist in Arbeit
 async function renderRang(el) {
   if (RANG_WIP) { el.innerHTML = `<h1 class="t">Bestenliste</h1><p class="sub">Top 10 online – nur echte Spieler</p>
