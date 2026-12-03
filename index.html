@@ -985,7 +985,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '0.2.1';
+const VERSION = '0.2.5';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -8966,6 +8966,43 @@ const EV_TXT = { chance: (e, T) => `💨 Großchance für ${T} – <b>${esc(e.p.
   };
   const iv = setInterval(step, 850); step();
 } catch (e) { console.error(e); } }; }
+
+/* ================= 📰 Neu im Update (einmal pro Version) + ❓ Wetten erklärt ================= */
+const NEWS_V = '0.2.5';
+const NEWS = [['⚽', 'Fußball live ansehen', 'Unter Wetten → „Live & Ergebnisse“ ein Spiel antippen: Spielfeld mit Spielern, Torschützen, Statistik und deinen Wetten live.'],
+  ['🛡️', 'Neue Vereine mit Wappen', 'Die Liga hat jetzt realistischere Vereine (z. B. FC Dayern München) mit eigenen Wappen und Kadern.'],
+  ['🎯', 'Wetten aufstocken', 'Gleiche Wette nochmal setzen = Einsatz erhöhen. Pro Spieltag gibt es ein Limit – oben bei „Meine Wetten“ siehst du Statistiken mit Prozenten.'],
+  ['🏆', 'Wochen-Turnier', 'Jede Woche ein Automat (ab Level 3) – höchster Multiplikator gewinnt bis zu 100.000 €. Preise kommen automatisch.'],
+  ['🎡', 'Glücksrad, Poker & Plinko', 'Täglich gratis drehen, Poker gegen Bots mit 4 Schwierigkeiten und Plinko unter „Spiele“.']];
+function openNews() {
+  sheet(`<div style="text-align:center"><div style="font-size:56px">🎉</div><h2 style="font-size:28px;margin:4px 0">Neu in Version ${NEWS_V}</h2><p class="hint" style="margin-top:0">Das ist neu seit deinem letzten Besuch:</p></div>
+    <div class="card tight list">${NEWS.map(n => `<div class="it" style="align-items:flex-start;gap:12px;padding:12px 14px"><span style="font-size:30px;line-height:1">${n[0]}</span><div><b style="font-size:17px">${n[1]}</b><div style="color:var(--mut);font-size:14px;margin-top:2px">${n[2]}</div></div></div>`).join('')}</div>
+    <div class="two" style="margin-top:12px"><button class="btn dark" data-close>Später</button><button class="btn gold" id="nwWet">⚽ Wetten erklärt</button></div>`);
+  setTimeout(() => { const b = $('#nwWet'); if (b) b.onclick = () => { b.closest('.ov').querySelector('[data-close]')?.click(); setTimeout(() => { go('wetten'); setTimeout(openWetHelp, 400); }, 300); }; }, 50);
+}
+(function newsStart() {
+  if (!S || !document.getElementById('main')) return setTimeout(newsStart, 3000);
+  if (S.newsSeen === NEWS_V) return;
+  if (Date.now() - (S.created || 0) < 30 * 60000) { S.newsSeen = NEWS_V; save(); return; } // ganz neue Spieler bekommen das Tutorial
+  setTimeout(() => { if (S.newsSeen === NEWS_V || document.querySelector('#tutOv')) return newsStart(); S.newsSeen = NEWS_V; save(); whenFree(openNews); }, 4000);
+})();
+const WH_STEPS = [
+  ['📅', 'Spieltage', 'Alle <b>5 Minuten</b> startet ein neuer Spieltag mit 9 Spielen. Oben siehst du den Countdown bis zum Anstoß – bis dahin kannst du wetten.'],
+  ['👆', 'Tipp abgeben', 'Tipp auf eine <b>Quote</b>: <b>1</b> = Heimsieg, <b>X</b> = Unentschieden, <b>2</b> = Auswärtssieg. Unter <b>+</b> gibt es Über/Unter 2,5 Tore und „Beide treffen“.'],
+  ['🔗', 'Kombiwette', 'Mehrere Spiele auf einem Wettschein = <b>Kombi</b>. Die Quoten werden multipliziert – mehr Gewinn, aber <b>alle</b> Tipps müssen stimmen.'],
+  ['💰', 'Einsatz & Gewinn', 'Gewinn = <b>Einsatz × Quote</b>. Pro Spieltag gibt es ein Limit (steigt mit deinem Level). Setzt du die <b>gleiche Wette nochmal</b>, wird der Einsatz einfach erhöht.'],
+  ['📺', 'Live ansehen', 'Nach dem Anstoß läuft das Spiel <b>1 Minute live</b>. Unter „Live & Ergebnisse“ kannst du jedes Spiel antippen und mit Spielfeld, Torschützen und Statistik zuschauen.'],
+  ['📊', 'Meine Wetten', 'Dort siehst du alle Wetten: 🟢 = würde gerade gewinnen, 🟠 = würde verlieren. Oben stehen deine Statistiken – gesetzt, möglicher Gewinn und Bilanz in %. Gewinne werden automatisch ausgezahlt.']];
+function openWetHelp() {
+  let i = 0; const o = sheet(`<div class="row sb"><h2>⚽ Wetten erklärt</h2><button class="x" data-close>${icon('x')}</button></div><div id="whB"></div>`);
+  const draw = () => { const st = WH_STEPS[i]; $('#whB', o).innerHTML = `<div style="text-align:center;padding:8px 0"><div style="font-size:64px">${st[0]}</div><h3 style="font-size:24px;margin:6px 0">${st[1]}</h3><p style="font-size:17px;line-height:1.5;color:#ddd">${st[2]}</p></div>
+    <div style="display:flex;justify-content:center;gap:6px;margin:6px 0 14px">${WH_STEPS.map((_, k) => `<i style="width:8px;height:8px;border-radius:50%;background:${k === i ? '#f3d27a' : '#ffffff30'}"></i>`).join('')}</div>
+    <div class="two"><button class="btn dark" id="whP" ${i ? '' : 'disabled'}>← Zurück</button><button class="btn gold" id="whN">${i < WH_STEPS.length - 1 ? 'Weiter →' : 'Los geht’s! ⚽'}</button></div>`;
+    $('#whP', o).onclick = () => { if (i) { i--; SND.click(); draw(); } }; $('#whN', o).onclick = () => { if (i < WH_STEPS.length - 1) { i++; SND.click(); draw(); } else { S.wHelp = 1; save(); o.querySelector('[data-close]').click(); } }; };
+  draw();
+}
+{ const W0 = renderWetten; renderWetten = el => { W0(el); try { const h = $('h1.t', el); if (h && !$('#wHelpB', el)) { h.insertAdjacentHTML('afterend', `<button class="btn dark sm" id="wHelpB" style="margin:-4px 0 12px">❓ So funktioniert's</button>`); $('#wHelpB', el).onclick = openWetHelp; }
+  if (!S.wHelp) { S.wHelp = 1; save(); setTimeout(openWetHelp, 600); } } catch (e) { } }; PAGES.wetten = renderWetten; }
 </script>
 </body>
 </html>
