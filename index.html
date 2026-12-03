@@ -5588,7 +5588,7 @@ function openGift() {
   ['focus', 'input'].forEach(ev => $('#gfN', o).addEventListener(ev, () => { if (toAll) setAll(false); }));
   $('#gfUnban', o).onclick = () => { if (!$('#gfN', o).value.trim()) return toast('Erst den Spielernamen eingeben', 'bad'); $('#gfA', o).value = 0; $('#gfGo', o).click(); };
   $('#gfGo', o).onclick = async function () {
-    const nm = toAll ? '*' : $('#gfN', o).value.trim().toLowerCase(), amt = r2(+$('#gfA', o).value || 0), msg = $('#gfM', o).value.trim(), x = kind === 'sp' ? r2(+$('#gfX', o).value || 0) : kind === 'ban' && unit === 's' ? 's' : '';
+    let nm = toAll ? '*' : $('#gfN', o).value.trim().toLowerCase(), amt = r2(+$('#gfA', o).value || 0), msg = $('#gfM', o).value.trim(), x = kind === 'sp' ? r2(+$('#gfX', o).value || 0) : kind === 'ban' && unit === 's' ? 's' : '';
     if (kind === 'sp' && !(x >= .1)) return toast('Einsatz mindestens 0,10 €', 'bad');
     if (kind !== 'm' && kind !== 'lv' && kind !== 'bp' && kind !== 'ban' && amt <= 0) return toast('Anzahl muss größer als 0 sein', 'bad');
     if (kind === 'ban' && amt < 0) return toast('Zeit darf nicht negativ sein', 'bad');
@@ -5601,7 +5601,7 @@ function openGift() {
       const what = `${fake ? '😜 Fake-' : ''}${giftTxt(fake ? 'fk' : kind, amt, fake ? (reveal ? '1' : '0') : x)}`;
       if (!await confirmBox('📢 An ALLE senden?', `<b>${esc(what)}</b> geht an <b>alle Spieler, die gerade online sind</b>.`, 'Weiter', true)) { this.disabled = false; return; }
       if (!await confirmBox('Wirklich an alle?', 'Das kann man nicht rückgängig machen.', '📢 Ja, an alle senden', true)) { this.disabled = false; return; } }
-    if (!toAll) try { if (!await nameTaken(nm)) { this.disabled = false; return toast(`Spieler „${esc(nm)}“ gibt es nicht`, 'bad'); } } catch (e) { }
+    if (!toAll) { const k = await plKey(nm.replace(/^@/, '').trim()); if (!k) { this.disabled = false; return toast(`Spieler „${esc(nm)}“ gibt es nicht`, 'bad'); } nm = k; }
     if (fake && kind !== 'm') return toast('Fake geht nur bei Geld 😜', 'bad');
     if (MOD && !modGiftOk({ to: nm, amt, k: kind, x })) { this.disabled = false; return toast(kind === 'ban' ? `🛡️ Als Admin höchstens ${MOD_LIM.ban} Min. sperren` : '🛡️ Das ist mehr, als Admins geben dürfen', 'bad'); }
     const kk = fake ? 'fk' : kind, xx = fake ? (reveal ? '1' : '0') : x, von = fake ? $('#gfV', o).value.trim() : '';
@@ -9212,9 +9212,9 @@ function openTroll() {
     if (all && !confirm('Wirklich ALLE trollen, die gerade online sind?')) return;
     const amt = kind === 'fw' ? Math.max(2, Math.min(10000, Math.round(+$('#trM', o).value || 100))) : 0;
     const btn = $('#trGo', o); btn.disabled = true;
-    if (!all) try { if (!await nameTaken(nm)) { btn.disabled = false; return toast(`Spieler „${esc(nm)}“ gibt es nicht`, 'bad'); } } catch (e) { }
+    let to = all ? '*' : nm.replace(/^@/, '').trim().toLowerCase();
+    if (!all) { const k = await plKey(to); if (!k) { btn.disabled = false; return toast(`Spieler „${esc(nm)}“ gibt es nicht`, 'bad'); } to = k; }
     try {
-      const to = nm === '*' ? '*' : nm.toLowerCase();
       if (kind === 'fw') await giftSend(to, amt, '', 'fw', '', '');
       else await giftSend(to, 0, '', 'tl', kind + (rev ? '!' : ''), '');
       SND.win(); toast(`🤡 ${TROLLS.find(r => r[0] === kind)[2]} an ${all ? 'alle online' : esc(nm)} geschickt`, 'good'); o.close();
@@ -9232,6 +9232,10 @@ function loPotUpd() {
 }
 { const R0 = renderLose; renderLose = el => { R0(el); const sub = el.querySelector('.sub'); if (sub) { const w = document.createElement('div'); w.id = 'loPotW'; w.style.margin = '4px 0 14px'; sub.after(w); loPotUpd(); } }; PAGES.lose = renderLose; }
 { const D0 = drawTicket; drawTicket = L => { const r = D0(L); try { loPotUpd(); } catch (e) { } return r; }; }
+// 🔎 Spieler-Schlüssel finden: erst exakter Name, sonst wie bei Freunde-Suche (Anzeigename, Groß/Klein, Rangliste)
+async function plKey(n) { n = String(n || '').replace(/^@/, '').trim(); if (!n) return null; const k = n.toLowerCase();
+  try { if (await nameTaken(k)) return k; } catch (e) { return k; } // bei Server-Fehler trotzdem senden
+  try { const f = await frFind(n); if (f && f.k) return f.k; } catch (e) { } return null; }
 </script>
 </body>
 </html>
