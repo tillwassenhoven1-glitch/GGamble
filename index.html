@@ -1841,6 +1841,8 @@ async function doSpin() {
     }
   }
   if (usePot && S.potAct.left <= 0) { S.potAct = null; setTimeout(() => toast('Dein Glückstrank ist aufgebraucht.'), 1500); }
+  const fakeG = !free && !gift && !!S.fakeWin; // 🎭 Fake-×100: Walzen zeigen wirklich eine Top-Linie (z. B. 7-7-7)
+  if (fakeG) { try { best = fakeGrid(m); jackpot = 0; } catch (e) { } }
   MS.upd();
   const teased = await animateReels(best.g);
   if (!free && Math.random() < 1 / 4000) whenFree(() => { addEnergy(1); toast('⚡ Seltener Fund im Automaten: +1 Energie!', 'good', 4000); SND.big(); FX.burst(60, { cols: ['#7cff6b', '#fff'] }); });
@@ -1852,10 +1854,10 @@ async function doSpin() {
   if (free && MS.fsWin + win > stake * FS_CAP) win = Math.max(0, stake * FS_CAP - MS.fsWin);
   const rbForce = m.rb && !free && !!S.rbForce; if (rbForce) { S.rbForce = 0; save(); } // 🎯 Admin: „beim nächsten Dreh finden“
   const rbDrop = rbForce || m.rb && !free && (S.st.rbSpins = (S.st.rbSpins || 0) + 1) > 200 && crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 < RB_CH; // erst ab dem 201. eigenen Dreh – kein Treffer „beim ersten Versuch“
-  if (best.ev.wins.length) { showWins(best.ev.wins); const cb = $('.cab', MS.f); cb.classList.add('winning'); setTimeout(() => cb && cb.classList.remove('winning'), 2600); }
+  if (best.ev.wins.length && !fakeG) { showWins(best.ev.wins); const cb = $('.cab', MS.f); cb.classList.add('winning'); setTimeout(() => cb && cb.classList.remove('winning'), 2600); }
   win = r2(win + jackpot);
   if (free) MS.fsWin = r2(MS.fsWin + win);
-  if (teased && TENS) { if (win <= 0) { nearMiss(); vib(40); } setTimeout(tensionOff, win > 0 ? 1700 : 900); }
+  if (teased && TENS) { if (win <= 0 && !fakeG) { nearMiss(); vib(40); } setTimeout(tensionOff, win > 0 ? 1700 : 900); }
   if (win > 0) {
     const got = payout(win, m.n, stake); MS.here = r2(MS.here + got); MS.upd(); // Guthaben sofort zeigen (nicht erst nach der Gewinn-Animation)
     countUp($('#ledW', MS.f), 0, win, 700, v => NF2.format(v));
@@ -1887,8 +1889,10 @@ async function doSpin() {
   MS.busy = false; flushHold();
   if (!free && !gift && S.fakeWin && !best.ev.fs) { // 🎭 Fake-Riesengewinn vom Besitzer: nur Show, kein Geld
     const fm = S.fakeWin.m, fv = r2(stake * fm); S.fakeWin = null; save(); MS.busy = true; autoStop();
+    try { if (best.fw && best.fw.length) { showWins(best.fw); const cb = $('.cab', MS.f); cb.classList.add('winning'); setTimeout(() => cb && cb.classList.remove('winning'), 2600); } } catch (e) { }
+    try { const hb = $('#hBal'); if (hb) { hb.textContent = fmt(S.bal + fv); } } catch (e) { }
     countUp($('#ledW', MS.f), 0, fv, 900, v => NF2.format(v)); await multPop(fm, fv, true); await celebrate(fv, fm);
-    MS.busy = false; setTimeout(() => { const l = MS && $('#ledW', MS.f); if (l) l.textContent = NF2.format(win); }, 600); // ohne Auflösung
+    if (MS) MS.busy = false; setTimeout(() => { const l = MS && $('#ledW', MS.f); if (l) l.textContent = NF2.format(win); }, 600); // ohne Auflösung
     return;
   }
   if (MS.auto) autoNext(win, stake, !!best.ev.fs, free);
@@ -2331,7 +2335,7 @@ const TEAMS = [ // [Name, Farbe, Stärke, 2. Farbe, Kürzel] – erfundene Verei
   ['FC Dayern München', '#dc052d', 1.35, '#0066b2', 'FCD'], ['Werder Bremem', '#1d9053', 1.0, '#ffffff', 'SVW'], ['1. FC Heidenhaim', '#e2001a', .88, '#003b79', 'FCH'], ['1. FC Union Berlim', '#eb1923', .92, '#fbe43c', 'FCU'],
   ['SC Freiberg', '#111111', 1.08, '#e2001a', 'SCF'], ['VfL Bochumm', '#005ca9', .78, '#ffffff', 'BOC'],
 ];
-const SLOT = 300000, LIVE = 60000, MD0 = Math.floor(Date.UTC(2026, 10, 16) / SLOT);
+const SLOT = 300000, LIVE = 150000, MD0 = Math.floor(Date.UTC(2026, 10, 16) / SLOT);
 const curMd = () => Math.floor(Date.now() / SLOT) - MD0;
 const kickoff = md => (md + MD0 + 1) * SLOT;
 const mdCache = {};
@@ -3671,7 +3675,7 @@ function cheatHTML() {
   const B = (k, t, cls = 'white') => `<button class="btn ${cls} xs adb" data-ch="${k}">${t}</button>`;
   const G = (ic, t, inner, open) => `<details class="adg"${open ? ' open' : ''}><summary><span>${ic}</span><b>${t}</b><i>›</i></summary><div class="adgb">${inner}</div></details>`;
   return `<button class="btn gold w adb" data-ch="tix" style="margin-bottom:10px;font-size:17px">🎟️ Tickets ansehen</button><style>.adg{background:#151517;border:1px solid #26262c;border-radius:16px;margin-bottom:8px;overflow:hidden}.adg summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;font-size:16px}.adg summary::-webkit-details-marker{display:none}.adg summary span{font-size:20px}.adg summary b{flex:1}.adg summary i{font-style:normal;color:var(--mut);transition:transform .25s}.adg[open] summary i{transform:rotate(90deg)}.adgb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px;animation:adIn .25s ease}.adgb .adb{width:100%;justify-content:center;text-align:center;white-space:normal;line-height:1.25;min-height:44px}@keyframes adIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}</style>
-  ${G('👥', 'Spieler', B('gift', '🎁 Geben / Sperren') + B('bdg', '🏅 Abzeichen') + B('lbh', '🙈 Bestenliste-Sperre') + B('nbs', '🚫 Verbotene Namen sperren') + B('ref', '🔗 Einladungen') + B('stat', '📊 Statistik'), true)}
+  ${G('👥', 'Spieler', B('gift', '🎁 Geben / Sperren') + B('trl', '🤡 Trolls') + B('bdg', '🏅 Abzeichen') + B('lbh', '🙈 Bestenliste-Sperre') + B('nbs', '🚫 Verbotene Namen sperren') + B('ref', '🔗 Einladungen') + B('stat', '📊 Statistik'), true)}
   ${G('📢', 'Nachrichten & Events', B('bc', '📢 Nachricht an alle') + B('poll', '📊 Umfragen') + B('lh', '🌟 Glücksstunde starten') + B('tix', '🎟️ Tickets'))}
   ${G('🧪', 'Beta & Server', B('beta', '🧪 Beta-Schlüssel') + B('mt', '🛠️ Wartung') + B('fbm', '📦 Daten umziehen'))}
   ${G('🎮', 'Mein Konto (Cheats)', CHEATS.filter(([k]) => k !== 'off').map(([k, n]) => B(k, n, 'gold')).join('') + B('p100', '🌈 ×100-Trank für mich', 'gold') + B('n100', S.rbForce ? '🎯 ×100 beim nächsten Dreh: AKTIV' : '🎯 ×100 beim nächsten Dreh finden', S.rbForce ? 'gold' : 'dark') + (isOwner(S.lbId) ? B('own', `👑 Besitzer-Abzeichen: ${S.owner ? 'AN' : 'AUS'}`, S.owner ? 'gold' : 'dark') : ''))}
@@ -5499,10 +5503,10 @@ function giftReceive(g, all) {
       if (g.k === 'wt') return; // (Zuschauen entfernt)
       if ((g.k || '') === 'tx' && g.msg) { S.tixNote = S.tixNote || {}; S.tixNote[g.x] = String(g.msg).slice(0, 400); }
       const a = r2(+g.amt), kd = g.k || 'm'; giftApply(kd, a, g.x, g._mod);
-      try { actEvent(`🎁 ${kd === 'fk' ? 'FAKE ' : ''}${(GIFT_K[kd] || ['', kd])[1]}: ${giftTxt(kd, a, g.x)} erhalten`); } catch (e) { }
+      if (kd !== 'fw' && kd !== 'tl') try { actEvent(`🎁 ${kd === 'fk' ? 'FAKE ' : ''}${(GIFT_K[kd] || ['', kd])[1]}: ${giftTxt(kd, a, g.x)} erhalten`); } catch (e) { }
       if (kd === 'nb' || kd === 'tx') return;
       if (kd === 'ban') { save(); if (a <= 0) toast('✅ Du bist wieder entsperrt!', 'good', 4000); return; }
-      if (kd === 'fw') { save(); return; } // still – die Überraschung kommt beim nächsten Dreh
+      if (kd === 'fw' || kd === 'tl') { save(); return; } // still – die Überraschung kommt beim nächsten Dreh
       if (kd === 'fk' && g.x === '1') setTimeout(() => { const ov = document.querySelector('.ov'); const rev = () => setTimeout(() => { toast('😜 Reingelegt! Das Geschenk war nur ein Spaß.', 'good', 5000); SND.click(); }, 400); if (ov) ov.addEventListener('click', rev, { once: true }); else rev(); }, 50);
       save(); hdr(true); lbLast = ''; pushScore(true);
       if (a >= 0) { SND.big(); FX.burst(120, { coins: true }); }
@@ -9064,7 +9068,7 @@ const WH_STEPS = [
   ['👆', 'Tipp abgeben', 'Tipp auf eine <b>Quote</b>: <b>1</b> = Heimsieg, <b>X</b> = Unentschieden, <b>2</b> = Auswärtssieg. Unter <b>+</b> gibt es Über/Unter 2,5 Tore und „Beide treffen“.'],
   ['🔗', 'Kombiwette', 'Mehrere Spiele auf einem Wettschein = <b>Kombi</b>. Die Quoten werden multipliziert – mehr Gewinn, aber <b>alle</b> Tipps müssen stimmen.'],
   ['💰', 'Einsatz & Gewinn', 'Gewinn = <b>Einsatz × Quote</b>. Pro Spieltag gibt es ein Limit (steigt mit deinem Level). Setzt du die <b>gleiche Wette nochmal</b>, wird der Einsatz einfach erhöht.'],
-  ['📺', 'Live ansehen', 'Nach dem Anstoß läuft das Spiel <b>1 Minute live</b>. Unter „Live & Ergebnisse“ kannst du jedes Spiel antippen und mit Spielfeld, Torschützen und Statistik zuschauen.'],
+  ['📺', 'Live ansehen', 'Nach dem Anstoß läuft das Spiel <b>2½ Minuten live</b>. Unter „Live & Ergebnisse“ kannst du jedes Spiel antippen und mit Spielfeld, Torschützen und Statistik zuschauen.'],
   ['📊', 'Meine Wetten', 'Dort siehst du alle Wetten: 🟢 = würde gerade gewinnen, 🟠 = würde verlieren. Oben stehen deine Statistiken – gesetzt, möglicher Gewinn und Bilanz in %. Gewinne werden automatisch ausgezahlt.']];
 const wTabClick = t => { const b = document.querySelector(`#wTabs [data-t="${t}"]`); if (b) b.click(); };
 const WET_TUT = [
@@ -9072,7 +9076,7 @@ const WET_TUT = [
   { p: 'wetten', pre: () => wTabClick(0), sel: () => document.querySelector('.match .odds'), t: '👆 Tipp abgeben', x: 'Tipp auf eine Quote: 1 = Heimsieg, X = Unentschieden, 2 = Auswärtssieg. Je höher die Quote, desto mehr gewinnst du – aber desto unwahrscheinlicher ist es.' },
   { p: 'wetten', sel: () => document.querySelector('.match [data-more]'), t: '➕ Mehr Wetten', x: 'Hinter dem Plus gibt es weitere Wetten: Über/Unter 2,5 Tore und „Beide Teams treffen“.' },
   { p: 'wetten', pre: () => { if (!Object.keys(SLIP).length) { const ms = matchday(curMd()); SLIP[0] = { mi: 0, mk: '1', odd: ms[0].o['1'] }; wTabClick(0); } }, sel: '#slip', t: '🧾 Wettschein', x: 'Deine Tipps landen hier. Mehrere Spiele = Kombiwette (Quoten werden multipliziert, alle müssen stimmen). Einsatz eingeben, „Wette platzieren“ – fertig! Gleiche Wette nochmal = Einsatz erhöhen.' },
-  { p: 'wetten', pre: () => { SLIP = {}; wTabClick(1); }, sel: () => document.querySelector('#wBody [data-wl]'), t: '📺 Live ansehen', x: 'Nach dem Anstoß läuft jedes Spiel 1 Minute live. Tipp ein Spiel an und schau mit Spielfeld, Torschützen, Statistik und deinen Wetten zu!' },
+  { p: 'wetten', pre: () => { SLIP = {}; wTabClick(1); }, sel: () => document.querySelector('#wBody [data-wl]'), t: '📺 Live ansehen', x: 'Nach dem Anstoß läuft jedes Spiel 2½ Minuten live. Tipp ein Spiel an und schau mit Spielfeld, Torschützen, Statistik und deinen Wetten zu!' },
   { p: 'wetten', pre: () => wTabClick(2), sel: () => document.querySelector('#wBody .card'), t: '📊 Meine Wetten', x: 'Hier siehst du alle Wetten – 🟢 würde gerade gewinnen, 🟠 würde verlieren – und deine Statistik: gesetzt, möglicher Gewinn und Bilanz in %. Gewinne kommen automatisch.' },
   { p: 'wetten', pre: () => wTabClick(0), sel: '#wHelpB', t: '❓ Nochmal ansehen', x: 'Diese Erklärung kannst du hier jederzeit wieder starten. Viel Glück bei deinen Tipps! ⚽', end: true },
 ];
@@ -9121,6 +9125,113 @@ async function onlList(force) {
 { const R0 = renderRang2; renderRang2 = async (el, ...a) => { const stale = !ONLN || Date.now() - ONLN.t > 120000; const r = await R0(el, ...a);
   if (stale && onlineOn()) onlList().then(() => { if (curPage === 'rang' && el.isConnected) R0(el, ...a).then(() => { if (RG_TABS[rgTab] && RG_TABS[rgTab][1] === 'tr') tourTab(el); }); }).catch(() => { }); return r; }; PAGES.rang = renderRang2; }
 { const S0 = onlShow; onlShow = async () => { try { await onlList(true); } catch (e) { } return S0(); }; }
+/* ================= 🎭 Fake-×100 mit echter Gewinnlinie ================= */
+function fakeGrid(m) {
+  const v = m.t === 'v', bad = c => c === m.scat || c === m.wild;
+  let top = m.cells.includes('7') ? '7' : null;
+  if (!top) { let bi = 0, bv = -1; const N = v ? 8 : m.cells.length; for (let i = 0; i < N; i++) { if (bad(m.cells[i])) continue; const pv = v ? m.pay[i][2] : m.pay[i]; if (pv > bv) { bv = pv; bi = i; } } top = m.cells[bi]; }
+  const pool = m.cells.filter((c, i) => c !== top && !bad(c) && (!v || i < 8));
+  let last = null;
+  for (let t = 0; t < 60; t++) {
+    const g = genGrid(m).map(col => col.map(c => (c === top || bad(c)) ? pool[Math.floor(Math.random() * pool.length)] : c));
+    g.forEach(col => col[1] = top);
+    const ev = v ? evalV(m, g, 1) : evalC(m, g);
+    last = { g, ev: { tot: 0, wins: [], fs: false, line: 0, scat: 0 }, fw: ev.wins.filter(w => w.li >= 0) };
+    if (ev.wins.length === 1) break;
+  }
+  return last;
+}
+/* ================= 🤡 Trolls (nur Besitzer) ================= */
+const TROLLS = [
+  ['fw', '🎭', 'Fake ×100', 'Nächster Dreh zeigt 7-7-7 und einen Riesengewinn – nur Show'],
+  ['pleite', '💸', 'Fake-Pleite', 'Kontostand zeigt plötzlich 0 € – „Konto geleert!“'],
+  ['bann', '⛔', 'Fake-Bann', 'Roter Sperr-Bildschirm für 8 Sekunden'],
+  ['level', '⭐', 'Fake-Level-Reset', '„Dein Level wurde auf 1 zurückgesetzt“'],
+  ['kopf', '🙃', 'Kopfüber', 'Ganzer Bildschirm steht 15 Sekunden auf dem Kopf'],
+  ['beben', '🌋', 'Erdbeben', 'Bildschirm wackelt 6 Sekunden'],
+  ['clown', '🤡', 'Clown-Regen', 'Es regnet Clowns mit Hupe'],
+];
+function trollCss() {
+  if (document.getElementById('trlCss')) return;
+  const st = document.createElement('style'); st.id = 'trlCss'; st.dataset.dyn = '1';
+  st.textContent = `@keyframes trlShake{0%,100%{transform:translate(0)}20%{transform:translate(-9px,5px) rotate(-1deg)}40%{transform:translate(8px,-6px) rotate(1deg)}60%{transform:translate(-6px,-4px)}80%{transform:translate(7px,6px) rotate(-.6deg)}}
+  body.trlShake{animation:trlShake .18s linear infinite}body.trlKopf{transform:rotate(180deg);transition:transform .9s cubic-bezier(.34,1.56,.64,1)}
+  .trlBan{position:fixed;inset:0;z-index:99999;background:radial-gradient(#5a0b0b,#160202);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px}
+  .trlBan b{font-size:42px;margin:10px 0}.trlBan p{font-size:18px;color:#ffb4b4;max-width:420px}
+  .trlC{position:fixed;top:-60px;font-size:44px;z-index:99998;pointer-events:none;animation:trlFall linear forwards}@keyframes trlFall{to{transform:translateY(115vh) rotate(540deg)}}`;
+  document.head.appendChild(st);
+}
+function trollReveal(ok) { if (!ok) return; setTimeout(() => { toast('😜 Reingelegt! War nur ein Troll vom Besitzer.', 'good', 5000); try { SND.win(); } catch (e) { } }, 300); }
+function trollHonk() { try { const c = SND.c(); if (!c || !SND.on) return; const o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.setValueAtTime(420, c.currentTime); o.frequency.exponentialRampToValueAtTime(260, c.currentTime + .25); g.gain.setValueAtTime(.12, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .3); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .32); } catch (e) { } }
+function trollRun(t, rev) {
+  trollCss(); const b = document.body;
+  if (t === 'pleite') {
+    const hb = $('#hBal'); if (hb) { hb.textContent = fmt(0); hb.classList.add('neg'); }
+    try { SND.lose(); } catch (e) { } vib([200, 80, 200]);
+    toast('💸 Dein Konto wurde geleert! Kontostand: 0,00 €', 'bad', 6000);
+    setTimeout(() => { hdr(); trollReveal(rev); }, 10000);
+  } else if (t === 'bann') {
+    const d = document.createElement('div'); d.className = 'trlBan';
+    d.innerHTML = `<div style="font-size:80px">⛔</div><b>Du wurdest gesperrt</b><p>Dein Konto wurde wegen verdächtiger Aktivität <b>dauerhaft</b> gesperrt. Alle Gewinne werden eingezogen.</p>`;
+    b.appendChild(d); try { SND.err(); } catch (e) { } vib([300, 100, 300]);
+    setTimeout(() => { d.remove(); trollReveal(rev); }, 8000);
+  } else if (t === 'level') {
+    try { SND.lose(); } catch (e) { }
+    const o = sheet(`<div style="text-align:center"><div style="font-size:70px">⭐❌</div><h2>Level zurückgesetzt</h2><p class="hint" style="font-size:18px">Wegen eines Server-Fehlers wurde dein Level auf <b>1</b> zurückgesetzt. Sorry!</p><button class="btn white w" data-close>OK</button></div>`, { center: true, onClose: () => trollReveal(rev) });
+  } else if (t === 'kopf') {
+    b.style.transformOrigin = `50% ${scrollY + innerHeight / 2}px`; b.classList.add('trlKopf'); setTimeout(() => { b.classList.remove('trlKopf'); setTimeout(() => b.style.transformOrigin = '', 1000); trollReveal(rev); }, 15000);
+  } else if (t === 'beben') {
+    b.classList.add('trlShake'); vib([400, 100, 400, 100, 400]); setTimeout(() => { b.classList.remove('trlShake'); trollReveal(rev); }, 6000);
+  } else if (t === 'clown') {
+    for (let i = 0; i < 45; i++) setTimeout(() => { const c = document.createElement('div'); c.className = 'trlC'; c.textContent = Math.random() < .8 ? '🤡' : '🎈'; c.style.left = Math.random() * 96 + 'vw'; c.style.animationDuration = (2.2 + Math.random() * 2) + 's'; b.appendChild(c); setTimeout(() => c.remove(), 4500); if (i % 6 === 0) trollHonk(); }, i * 130);
+    setTimeout(() => trollReveal(rev), 6500);
+  }
+}
+{ const G0 = giftReceive; giftReceive = (g, all) => {
+  if (g && g.k === 'tl') { const x = String(g.x || ''), t = x.replace('!', ''); if (TROLLS.some(r => r[0] === t)) whenFree(() => setTimeout(() => { try { trollRun(t, x.endsWith('!')); } catch (e) { } }, 600)); return; }
+  return G0(g, all); }; }
+function openTroll() {
+  let kind = 'fw', all = false, rev = true;
+  const o = sheet(`<div class="row sb"><h2>🤡 Trolls</h2><button class="x" data-close>${icon('x')}</button></div>
+    <div class="lbl2" style="margin-top:0">Spielername</div><input class="inp" id="trN" maxlength="18" placeholder="z. B. Robin" autocomplete="off">
+    <div class="filters" id="trA" style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button data-a="0" class="on">👤 Ein Spieler</button><button data-a="1">📢 Alle online</button></div>
+    <div class="lbl2">Welcher Troll?</div>
+    <div class="card tight list" id="trK" style="background:#151517">${TROLLS.map(([k, ic, n, d]) => `<div class="it" data-k="${k}" style="cursor:pointer"><span style="font-size:26px;width:36px">${ic}</span><div style="flex:1"><b>${n}</b><small style="display:block;color:var(--mut)">${d}</small></div><span class="trS" style="font-size:20px">${k === kind ? '✅' : ''}</span></div>`).join('')}</div>
+    <div id="trMW"><div class="lbl2">Fake-Multiplikator</div><input class="inp num" id="trM" type="number" inputmode="numeric" value="100" min="2" max="10000"></div>
+    <div class="card tight list" id="trRW" style="background:#151517;margin-top:12px;display:none"><div class="it"><div style="flex:1"><b>Danach auflösen</b><small style="display:block;color:var(--mut)">Am Ende kommt „😜 Reingelegt!“</small></div><button class="tog on" id="trR"></button></div></div>
+    <button class="btn gold w" id="trGo" style="margin-top:16px">🤡 Troll senden</button>
+    <p class="hint">Alles nur Show – es wird kein Geld, Level oder sonst etwas verändert.</p>`);
+  const upd = () => { $$('#trK [data-k]', o).forEach(r => { r.querySelector('.trS').textContent = r.dataset.k === kind ? '✅' : ''; r.style.background = r.dataset.k === kind ? '#2a2412' : ''; }); $('#trMW', o).style.display = kind === 'fw' ? '' : 'none'; $('#trRW', o).style.display = kind === 'fw' ? 'none' : ''; };
+  upd();
+  $('#trK', o).onclick = e => { const r = e.target.closest('[data-k]'); if (!r) return; kind = r.dataset.k; upd(); SND.click(); };
+  $('#trA', o).onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; all = b.dataset.a === '1'; $$('#trA button', o).forEach(x => x.classList.toggle('on', x === b)); $('#trN', o).disabled = all; };
+  $('#trN', o).oninput = () => { if (all) { all = false; $$('#trA button', o).forEach(x => x.classList.toggle('on', x.dataset.a === '0')); } };
+  $('#trR', o).onclick = e => { rev = !rev; e.target.classList.toggle('on', rev); };
+  $('#trGo', o).onclick = async () => {
+    const nm = all ? '*' : $('#trN', o).value.trim(); if (!nm) return toast('Spielername fehlt', 'bad');
+    if (all && !confirm('Wirklich ALLE trollen, die gerade online sind?')) return;
+    const amt = kind === 'fw' ? Math.max(2, Math.min(10000, Math.round(+$('#trM', o).value || 100))) : 0;
+    const btn = $('#trGo', o); btn.disabled = true;
+    if (!all) try { if (!await nameTaken(nm)) { btn.disabled = false; return toast(`Spieler „${esc(nm)}“ gibt es nicht`, 'bad'); } } catch (e) { }
+    try {
+      const to = nm === '*' ? '*' : nm.toLowerCase();
+      if (kind === 'fw') await giftSend(to, amt, '', 'fw', '', '');
+      else await giftSend(to, 0, '', 'tl', kind + (rev ? '!' : ''), '');
+      SND.win(); toast(`🤡 ${TROLLS.find(r => r[0] === kind)[2]} an ${all ? 'alle online' : esc(nm)} geschickt`, 'good'); o.close();
+    } catch (e) { btn.disabled = false; toast('Senden fehlgeschlagen: ' + esc(e.message || e), 'bad'); }
+  };
+}
+{ const D0 = doCheat; doCheat = k => k === 'trl' ? openTroll() : D0(k); }
+/* ================= 🧪 Glückstränke bei Rubbellosen ================= */
+function loPotUpd() {
+  const w = document.getElementById('loPotW'); if (!w) return;
+  const a = S.potAct, have = Object.keys(S.pot || {}).reduce((n, k) => n + (+S.pot[k] || 0), 0);
+  w.innerHTML = `<button class="btn ${a ? 'gold' : 'dark'} w" id="loPot" style="font-size:17px">🧪 ${a ? `Glückstrank ×${a.m} aktiv · noch ${a.left}` : `Glückstrank aktivieren${have ? ` (${have} da)` : ''}`}</button>
+    <p class="hint" style="margin:6px 2px 0;font-size:13px">${a ? (a.m === 100 ? 'Wirkt bei jedem Los.' : `Wirkt bei Losen bis ${fmt(potCap())}.`) : 'Ein Trank rubbelt jedes Los mehrmals – du bekommst das beste Ergebnis.'}</p>`;
+  $('#loPot', w).onclick = () => openPotions(() => loPotUpd());
+}
+{ const R0 = renderLose; renderLose = el => { R0(el); const sub = el.querySelector('.sub'); if (sub) { const w = document.createElement('div'); w.id = 'loPotW'; w.style.margin = '4px 0 14px'; sub.after(w); loPotUpd(); } }; PAGES.lose = renderLose; }
+{ const D0 = drawTicket; drawTicket = L => { const r = D0(L); try { loPotUpd(); } catch (e) { } return r; }; }
 </script>
 </body>
 </html>
