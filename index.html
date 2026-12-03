@@ -8800,6 +8800,10 @@ const mgSync = () => { if (MG.p !== curPage) { MG.p = curPage; MG.v = 0; } };
 { const B0 = bet; bet = (a, ...r) => { const ok = B0(a, ...r); try { if (ok && mgOn()) { mgSync(); MG.v -= +a || 0; mgDraw(); } } catch (e) { } return ok; }; }
 { const P0 = payout; payout = (a, ...r) => { const got = P0(a, ...r); try { if (mgOn()) { mgSync(); MG.v += +(got ?? a) || 0; mgDraw(); } } catch (e) { } return got; }; }
 setInterval(() => { try { if (MG.p && MG.p !== curPage) { MG.p = null; MG.v = 0; } else if (MG.p) mgDraw(); } catch (e) { } }, 500);
+
+/* 🏆 Turnier-Automat der Woche ist für alle ab Level 3 spielbar (auch ohne Wiedergeburt) */
+function tourUnlock() { try { const ti = tourMi(); MACH.forEach(m => { if (m.lvl0 === undefined) { m.lvl0 = m.lvl; m.reb0 = m.reb; } const t = m.i === ti; m.lvl = t ? Math.min(3, m.lvl0) : m.lvl0; m.reb = t ? 0 : m.reb0; }); } catch (e) { } }
+tourUnlock(); setInterval(tourUnlock, 60000);
 </script>
 </body>
 </html>
