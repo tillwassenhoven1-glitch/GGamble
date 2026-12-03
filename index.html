@@ -985,7 +985,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '0.1.7';
+const VERSION = '0.2.0';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -2324,12 +2324,12 @@ async function checkTicket(L) {
 /* ===== wetten.js ===== */
 'use strict';
 /* ================= Sportwetten: GG Liga ================= */
-const TEAMS = [
-  ['Borussia Kiosk', '#e6b93a', 1.25], ['Fortuna Feierabend', '#a0782a', 1.0], ['FC Schrebergarten', '#3a8a4a', 1.1], ['SV Bolzplatz', '#4cc265', 1.05],
-  ['Rot-Weiß Späti', '#c0392b', 1.15], ['Dönerstadt 04', '#c8742a', 1.2], ['Kiez Kickers', '#e05a3a', 1.3], ['Dynamo Pfandflasche', '#8a3ad0', .9],
-  ['VfB Wurstbude', '#a0522d', .95], ['Union Dorfteich', '#3a6ad0', .85], ['Hertha Hängematte', '#5a9ae0', .8], ['Eintracht Couch', '#d03a6a', .9],
-  ['Bayer Bierbank', '#e0d03a', 1.35], ['Werder Waschsalon', '#2ab0a0', 1.0], ['Arminia Autobahn', '#6a6a6a', .88], ['Viktoria Vorgarten', '#7ac03a', .92],
-  ['Alemannia Altbau', '#e0e0e0', 1.08], ['Sportfreunde Sofa', '#d07a3a', .78],
+const TEAMS = [ // [Name, Farbe, Stärke, 2. Farbe, Kürzel] – erfundene Vereine (angelehnt, aber bewusst verändert)
+  ['Bayer Leverkusem', '#e32221', 1.25, '#111111', 'B04'], ['Borussia Gladbuch', '#1d1d1b', 1.0, '#2fa84f', 'BMG'], ['Eintracht Frankfort', '#c8102e', 1.1, '#111111', 'SGE'], ['VfL Wolfsbutg', '#65b32e', 1.05, '#ffffff', 'WOB'],
+  ['VfB Stuttgurt', '#e32219', 1.15, '#ffffff', 'VFB'], ['RB Leipzog', '#dd0741', 1.2, '#0c2043', 'RBL'], ['Borussia Dortmumd', '#fde100', 1.3, '#111111', 'BVB'], ['FSV Mainz 06', '#c3141e', .9, '#ffffff', 'M06'],
+  ['TSG Hoffenhaim', '#1961b5', .95, '#ffffff', 'TSG'], ['FC St. Pauly', '#624839', .85, '#ffffff', 'STP'], ['Holstein Kiei', '#00589e', .8, '#e2001a', 'KSV'], ['FC Augsbort', '#ba3733', .9, '#46714d', 'FCA'],
+  ['FC Dayern München', '#dc052d', 1.35, '#0066b2', 'FCD'], ['Werder Bremem', '#1d9053', 1.0, '#ffffff', 'SVW'], ['1. FC Heidenhaim', '#e2001a', .88, '#003b79', 'FCH'], ['1. FC Union Berlim', '#eb1923', .92, '#fbe43c', 'FCU'],
+  ['SC Freiberg', '#111111', 1.08, '#e2001a', 'SCF'], ['VfL Bochumm', '#005ca9', .78, '#ffffff', 'BOC'],
 ];
 const SLOT = 300000, LIVE = 60000, MD0 = Math.floor(Date.UTC(2026, 10, 16) / SLOT);
 const curMd = () => Math.floor(Date.now() / SLOT) - MD0;
@@ -2401,7 +2401,11 @@ function renderWetten(el) {
     settleBets();
   }, 1000);
 }
-function teamCell(i, right) { return `<div class="n ${right ? 'r' : ''}">${right ? '' : `<span class="dot" style="background:${TEAMS[i][1]}"></span>`}<span>${esc(TEAMS[i][0])}</span>${right ? `<span class="dot" style="background:${TEAMS[i][1]}"></span>` : ''}</div>`; }
+/* 🛡️ Wappen: eigenes, erfundenes Design aus den Vereinsfarben */
+function crest(i, sz = 30) { const t = TEAMS[i], c1 = t[1], c2 = t[3] || '#fff', k = t[4] || t[0].slice(0, 3).toUpperCase(), st = i % 3, id = 'cr' + i + '_' + sz;
+  const fill = st === 0 ? `<rect x="0" y="0" width="40" height="48" fill="${c1}"/><rect x="0" y="18" width="40" height="9" fill="${c2}"/>` : st === 1 ? `<rect x="0" y="0" width="20" height="48" fill="${c1}"/><rect x="20" y="0" width="20" height="48" fill="${c2}"/>` : `<rect x="0" y="0" width="40" height="48" fill="${c1}"/><path d="M0 48 L40 0 L40 14 L12 48Z" fill="${c2}"/>`;
+  return `<svg width="${sz}" height="${Math.round(sz * 1.2)}" viewBox="0 0 40 48" style="flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))"><defs><clipPath id="${id}"><path d="M3 2 H37 V22 C37 36 28 43 20 46 C12 43 3 36 3 22Z"/></clipPath></defs><g clip-path="url(#${id})">${fill}</g><path d="M3 2 H37 V22 C37 36 28 43 20 46 C12 43 3 36 3 22Z" fill="none" stroke="#f3d27a" stroke-width="2.2"/><text x="20" y="${st === 0 ? 26 : 28}" text-anchor="middle" font-size="10.5" font-weight="900" font-family="Arial,sans-serif" fill="#fff" stroke="#000" stroke-width=".9" paint-order="stroke">${k}</text></svg>`; }
+function teamCell(i, right) { return `<div class="n ${right ? 'r' : ''}">${right ? '' : crest(i, 26)}<span>${esc(TEAMS[i][0])}</span>${right ? crest(i, 26) : ''}</div>`; }
 function wDay(b, md) {
   const ms = matchday(md);
   b.innerHTML = `<div class="card row sb"><span class="row" style="gap:12px;color:#b0b0b6;font-size:20px">${icon('clock')} Anstoß in</span><b id="wCd" class="num" style="font-size:36px">–:––</b></div>
@@ -2455,8 +2459,8 @@ function slipUI(el, md) {
 function liveCard(md, m, now) {
   const k = kickoff(md), el = now - k, min = Math.min(90, Math.floor(el / LIVE * 90)), fin = el >= LIVE;
   const g = m.goals.filter(x => fin || x.m <= min), gh = g.filter(x => x.s === 0).length, ga = g.length - gh;
-  return `<div class="card match"><div class="tm">${teamCell(m.h)}<div><div class="score num">${gh} : ${ga}</div>${fin ? '<div style="text-align:center;color:var(--mut);font-size:13px">Ende</div>' : `<div class="live">${min}'</div>`}</div>${teamCell(m.a, 1)}</div>
-    ${g.length ? `<div style="color:var(--mut);font-size:14px;text-align:center">⚽ ${g.map(x => `${x.m}' ${esc(TEAMS[x.s ? m.a : m.h][0].split(' ').pop())}`).join(' · ')}</div>` : ''}</div>`;
+  return `<div class="card match" data-wl="${md}|${matchday(md).indexOf(m)}" style="cursor:pointer"><div class="tm">${teamCell(m.h)}<div><div class="score num">${gh} : ${ga}</div>${fin ? '<div style="text-align:center;color:var(--mut);font-size:13px">Ende</div>' : `<div class="live">${min}'</div>`}</div>${teamCell(m.a, 1)}</div>
+    ${g.length ? `<div style="color:var(--mut);font-size:14px;text-align:center">⚽ ${g.map(x => `${x.m}' ${esc(TEAMS[x.s ? m.a : m.h][0].split(' ').pop())}`).join(' · ')}</div>` : ''}<div style="text-align:center;margin-top:8px"><span class="chip" style="${fin ? '' : 'background:#ff5a5a22;color:#ff8a8a'}">📺 ${fin ? 'Spiel ansehen' : 'Live ansehen'}</span></div></div>`;
 }
 function wLive(b, md, tick) {
   const now = Date.now(), prev = md - 1, prev2 = md - 2, isLive = now - kickoff(prev) < LIVE;
@@ -2492,7 +2496,7 @@ function wMine(b) {
       const stat = sc.pre ? `<span style="color:var(--mut);font-size:13px">Anpfiff in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>`
         : `<span style="font-size:18px;font-weight:800" class="num">${sc.gh} : ${sc.ga}</span><br><span style="font-size:12px;${sc.fin ? 'color:var(--mut)' : 'color:#ff5a5a;font-weight:700'}">${sc.fin ? 'Endstand' : '🔴 LIVE ' + sc.min + "'"}</span>`;
       const mark = sc.pre ? '' : sc.fin ? (ok ? '✅' : '❌') : (ok ? '🟢' : '🟠');
-      return `<div class="row sb" style="padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;gap:10px"><span style="flex:1;min-width:0">${esc(TEAMS[m.h][0])} – ${esc(TEAMS[m.a][0])}<br><span style="color:var(--mut)">${MK[s.mk]} · ${NF2.format(s.odd)}</span></span><span style="text-align:right;white-space:nowrap">${stat}</span><span style="width:24px;text-align:center">${mark}</span></div>`;
+      return `<div class="row sb" data-wl="${x.md}|${s.mi}" style="padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;gap:10px;cursor:pointer"><span style="flex:1;min-width:0">${crest(m.h, 16)} ${esc(TEAMS[m.h][0])} – ${esc(TEAMS[m.a][0])} ${crest(m.a, 16)} <small>📺</small><br><span style="color:var(--mut)">${MK[s.mk]} · ${NF2.format(s.odd)}</span></span><span style="text-align:right;white-space:nowrap">${stat}</span><span style="width:24px;text-align:center">${mark}</span></div>`;
     }).join('');
     const chip = x.st === 'won' ? `<span class="chip gold">Gewonnen ${fmt(x.win)}</span>` : x.st === 'lost' ? '<span class="chip red">Verloren</span>'
       : live ? `<span class="chip" style="background:#ff5a5a22;color:#ff7a7a;white-space:nowrap">🔴 LIVE · ${allOk ? 'vorn' : 'hinten'}</span>` : '<span class="chip">Offen</span>';
@@ -8858,6 +8862,41 @@ async function tourClaim() {
       <button class="btn gold w" data-close style="margin-top:12px">Super!</button></div>`); });
 }
 setTimeout(() => tourClaim().catch(() => { }), 20000); setInterval(() => tourClaim().catch(() => { }), 5 * 60000);
+
+/* ================= 📺 Fußball live ansehen: Anzeigetafel, Spielfeld mit Ball, Live-Ticker ================= */
+(function lvCss() { const st = document.createElement('style'); st.dataset.dyn = '1'; st.textContent = `
+.lvsb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;margin:4px 0 10px}.lvsb .tn{font-weight:800;font-size:15px;line-height:1.2;margin-top:6px}
+.lvsc{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:2px}.lvmin{font-weight:800;color:#ff6b6b}.lvmin.fin{color:var(--mut)}
+.lvbar{height:6px;border-radius:9px;background:#ffffff14;overflow:hidden;margin:6px 0 12px}.lvbar i{display:block;height:100%;background:linear-gradient(90deg,#3ddc84,#f3d27a);transition:width .5s linear}
+.lvp{position:relative;aspect-ratio:1.6;border-radius:16px;overflow:hidden;background:repeating-linear-gradient(90deg,#2f8a3e 0 10%,#2a7c37 10% 20%);border:2px solid #ffffff55}
+.lvp .ln{position:absolute;border:2px solid #ffffffaa}.lvp .ball{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#ccc);box-shadow:0 2px 4px #0008;transition:left .9s ease-in-out,top .9s ease-in-out;z-index:2}
+.lvp .goalfx{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;font-weight:900;color:#fff;text-shadow:0 0 20px #000,0 0 40px #f3d27a;background:#0007;opacity:0;pointer-events:none;transition:opacity .3s}.lvp .goalfx.on{opacity:1}
+.lvtk{max-height:190px;overflow:auto;margin-top:10px}.lvtk .ev{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);font-size:15px}.lvtk .ev b{width:38px;text-align:right;color:var(--mut)}`; document.head.appendChild(st); })();
+function openLive(md, mi) {
+  const m = matchday(md)[mi]; if (!m) return;
+  const o = sheet(`<div class="row sb"><h2 style="font-size:22px">📺 Spieltag ${md}</h2><button class="x" data-close>${icon('x')}</button></div>
+    <div class="lvsb"><div>${crest(m.h, 54)}<div class="tn">${esc(TEAMS[m.h][0])}</div></div><div><div class="lvsc" id="lvS">0 : 0</div><div class="lvmin" id="lvM"></div></div><div>${crest(m.a, 54)}<div class="tn">${esc(TEAMS[m.a][0])}</div></div></div>
+    <div class="lvbar"><i id="lvB" style="width:0"></i></div>
+    <div class="lvp" id="lvP"><div class="ln" style="left:50%;top:0;bottom:0;border-width:0 0 0 2px"></div><div class="ln" style="left:50%;top:50%;width:22%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)"></div>
+      <div class="ln" style="left:-2px;top:28%;height:44%;width:14%"></div><div class="ln" style="right:-2px;top:28%;height:44%;width:14%"></div><div class="ball" id="lvBall" style="left:50%;top:50%"></div><div class="goalfx" id="lvG">TOR!</div></div>
+    <div class="lvtk" id="lvT"></div>`);
+  let lastN = -1, bx = 50, by = 50;
+  const tick = () => {
+    if (!o.isConnected) return clearInterval(iv); const now = Date.now(), sc = scoreAt(md, m, now);
+    $('#lvS', o).textContent = sc.pre ? '– : –' : `${sc.gh} : ${sc.ga}`;
+    const left = Math.max(0, Math.ceil(-sc.el / 1000)); const mn = $('#lvM', o); mn.className = 'lvmin' + (sc.fin || sc.pre ? ' fin' : '');
+    mn.textContent = sc.pre ? `Anpfiff in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : sc.fin ? 'Endstand' : `🔴 LIVE ${sc.min}'`;
+    $('#lvB', o).style.width = (sc.pre ? 0 : sc.fin ? 100 : sc.min / 90 * 100) + '%';
+    const evs = m.goals.filter(g => !sc.pre && (sc.fin || g.m <= sc.min));
+    $('#lvT', o).innerHTML = (sc.pre ? '<div class="empty">Das Spiel hat noch nicht begonnen</div>' : '') + [...evs].reverse().map(g => `<div class="ev"><b>${g.m}'</b>${crest(g.s ? m.a : m.h, 18)}<span>⚽ Tor für <b style="width:auto;color:#fff">${esc(TEAMS[g.s ? m.a : m.h][0])}</b></span></div>`).join('') + (!sc.pre ? `<div class="ev"><b>0'</b><span>🏁 Anpfiff</span></div>` : '');
+    if (lastN >= 0 && evs.length > lastN && !sc.fin) { const g = evs[evs.length - 1], G = $('#lvG', o); G.textContent = `TOR! ${TEAMS[g.s ? m.a : m.h][4] || ''}`; G.classList.add('on'); bx = g.s ? 4 : 96; by = 50; try { SND.big(); } catch (e) { } FX.burst(40, { cols: [TEAMS[g.s ? m.a : m.h][1], '#fff'] }); setTimeout(() => G.classList.remove('on'), 1800); }
+    else if (!sc.pre && !sc.fin) { const next = m.goals.find(g => g.m > sc.min), pull = next && next.m - sc.min < 8 ? (next.s ? -1 : 1) : 0; bx = Math.max(6, Math.min(94, bx + (Math.random() - .5) * 26 + pull * 9)); by = Math.max(10, Math.min(90, by + (Math.random() - .5) * 30)); }
+    else if (sc.pre || sc.fin) { bx = 50; by = 50; }
+    lastN = evs.length; const b = $('#lvBall', o); b.style.left = bx + '%'; b.style.top = by + '%';
+  };
+  const iv = setInterval(tick, 900); tick();
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-wl]'); if (!t || !t.closest('#main')) return; const [md, mi] = t.dataset.wl.split('|').map(Number); if (mi >= 0) { SND.click(); openLive(md, mi); } });
 </script>
 </body>
 </html>
