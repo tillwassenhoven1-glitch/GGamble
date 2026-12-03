@@ -985,7 +985,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '0.2.6';
+const VERSION = '0.2.7';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -8969,8 +8969,8 @@ const EV_TXT = { chance: (e, T) => `💨 Großchance für ${T} – <b>${esc(e.p.
 } catch (e) { console.error(e); } }; }
 
 /* ================= 📰 Neu im Update (einmal pro Version) + ❓ Wetten erklärt ================= */
-const NEWS_V = '0.2.5';
-const NEWS = [['⚽', 'Fußball live ansehen', 'Unter Wetten → „Live & Ergebnisse“ ein Spiel antippen: Spielfeld mit Spielern, Torschützen, Statistik und deinen Wetten live.'],
+const NEWS_V = '0.2.7';
+const NEWS = [['❓', 'Wetten-Tutorial', 'Bei Sportwetten oben auf „❓ So funktioniert\'s“ tippen – das Tutorial zeigt dir Schritt für Schritt alles direkt im Spiel.'], ['⚽', 'Fußball live ansehen', 'Unter Wetten → „Live & Ergebnisse“ ein Spiel antippen: Spielfeld mit Spielern, Torschützen, Statistik und deinen Wetten live.'],
   ['🛡️', 'Neue Vereine mit Wappen', 'Die Liga hat jetzt realistischere Vereine (z. B. FC Dayern München) mit eigenen Wappen und Kadern.'],
   ['🎯', 'Wetten aufstocken', 'Gleiche Wette nochmal setzen = Einsatz erhöhen. Pro Spieltag gibt es ein Limit – oben bei „Meine Wetten“ siehst du Statistiken mit Prozenten.'],
   ['🏆', 'Wochen-Turnier', 'Jede Woche ein Automat (ab Level 3) – höchster Multiplikator gewinnt bis zu 100.000 €. Preise kommen automatisch.'],
@@ -8984,8 +8984,8 @@ function openNews() {
 (function newsStart() {
   if (!S || !document.getElementById('main')) return setTimeout(newsStart, 3000);
   if (S.newsSeen === NEWS_V) return;
-  if (Date.now() - (S.created || 0) < 30 * 60000) { S.newsSeen = NEWS_V; save(); return; } // ganz neue Spieler bekommen das Tutorial
-  setTimeout(() => { if (S.newsSeen === NEWS_V || document.querySelector('#tutOv')) return newsStart(); S.newsSeen = NEWS_V; save(); whenFree(openNews); }, 4000);
+  if ((S.tutV || 0) < TUT_V || document.querySelector('#tutOv,.ov,.full')) return setTimeout(newsStart, 4000); // erst nach dem Tutorial
+  setTimeout(() => { if (S.newsSeen === NEWS_V || document.querySelector('#tutOv,.ov,.full')) return newsStart(); S.newsSeen = NEWS_V; save(); whenFree(openNews); }, 4000);
 })();
 const WH_STEPS = [
   ['📅', 'Spieltage', 'Alle <b>5 Minuten</b> startet ein neuer Spieltag mit 9 Spielen. Oben siehst du den Countdown bis zum Anstoß – bis dahin kannst du wetten.'],
@@ -9007,6 +9007,9 @@ const WET_TUT = [
 function openWetHelp() { document.querySelectorAll('.ov').forEach(o => o.close ? o.close() : o.remove()); const go2 = () => tutStart(WET_TUT, { done: () => { S.wHelp = 1; save(); SLIP = {}; if (curPage === 'wetten') go('wetten', true); } }); if (curPage !== 'wetten') { go('wetten'); setTimeout(go2, 500); } else go2(); }
 { const W0 = renderWetten; renderWetten = el => { W0(el); try { const h = $('h1.t', el); if (h && !$('#wHelpB', el)) { h.insertAdjacentHTML('afterend', `<button class="btn dark sm" id="wHelpB" style="margin:-4px 0 12px">❓ So funktioniert's</button>`); $('#wHelpB', el).onclick = openWetHelp; }
   if (!S.wHelp) { S.wHelp = 1; save(); setTimeout(openWetHelp, 600); } } catch (e) { } }; PAGES.wetten = renderWetten; }
+
+/* 📰 Neuigkeiten immer oben in der Spielhalle erreichbar */
+{ const H = PAGES.halle; PAGES.halle = el => { H(el); try { const t = $('.halle-top', el); if (!t || $('#nwNews', el)) return; t.insertAdjacentHTML('afterend', `<button class="btn dark sm" id="nwNews" style="margin:0 0 8px;display:inline-flex;align-items:center;gap:8px">📰 Neu in Version ${NEWS_V}${S.newsSeen !== NEWS_V ? ' <span class="chip gold" style="padding:2px 8px">NEU</span>' : ''}</button>`); $('#nwNews', el).onclick = () => { S.newsSeen = NEWS_V; save(); openNews(); }; } catch (e) { } }; }
 </script>
 </body>
 </html>
