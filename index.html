@@ -985,7 +985,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '0.0.2';
+const VERSION = '0.1.5';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -3048,7 +3048,8 @@ function pushScore(force) { if (TAB_DEAD || !SYNC0) return;
   const withPw = Object.assign({}, withRb, { pw: { doubleValue: (S.pw && S.pw.v) || 0 }, pwk: { stringValue: (S.pw && S.pw.k) || '' } }); // 🥇 Wochen-Preise: Wert der letzten Woche
   const withCrl = Object.assign({}, withPw, { crl: fint(S.clan && S.clan.role ? 1 : 0) }); // 🏢 Clan-Rolle (Admin)
   const withReb = Object.assign({}, withCrl, { reb: fint(S.reb || 0) }); // 🔥 Wiedergeburten
-  const tiers = [withReb, withCrl, withPw, withRb, withHist, withOwn, noDM, noWk, full, f];
+  const withTr = Object.assign({}, withReb, { tr: { doubleValue: (S.tour && S.tour.k === weekKey() && S.tour.b) || 0 }, trk: { stringValue: (S.tour && S.tour.k) || '' }, ck: { doubleValue: (S.clan && S.clKasse) || 0 } }); // 🏆 Turnier + 💰 Clan-Kasse
+  const tiers = [withTr, withReb, withCrl, withPw, withRb, withHist, withOwn, noDM, noWk, full, f];
   const attempt = i => i >= tiers.length ? Promise.resolve(lbLast = '') : send(tiers[i]).then(r => {
     DIAG.rang = r.status + ' (Stufe ' + i + ') · ' + new Date().toLocaleTimeString();
     if (r.ok) { lbTier = i; return; }
@@ -4664,7 +4665,7 @@ const unreadFrom = k => DM.inbox.filter(m => m.von === k && m.ts > (S.dmRead[k] 
 const unreadAll = () => { frList(); return DM.inbox.filter(m => m.ts > (S.dmRead[m.von] || 0)).length; };
 /* 💸 Geld schicken (ab Level 5, 5 % Steuer) – läuft als besondere Nachricht */
 const PAY_LV = 5, PAY_TAX = .05, PAY_RE = /^¤PAY\|([\d.]+)\|([\d.]+)$/;
-const dmText = (t, mine) => { if (/^¤C/.test(t || '') && typeof clDmText === 'function') return clDmText(t, mine); const p = PAY_RE.exec(t || ''); return p ? (mine ? `💸 ${fmt(+p[2])} geschickt (${fmt(+p[1])} angekommen)` : `💸 hat dir ${fmt(+p[1])} geschickt!`) : t; };
+const dmText = (t, mine) => { if (/^¤(C|FW)/.test(t || '') && typeof clDmText === 'function') return clDmText(t, mine); const p = PAY_RE.exec(t || ''); return p ? (mine ? `💸 ${fmt(+p[2])} geschickt (${fmt(+p[1])} angekommen)` : `💸 hat dir ${fmt(+p[1])} geschickt!`) : t; };
 function payCheck(list) {
   S.payGot = S.payGot || [];
   for (const m of list) {
@@ -6178,7 +6179,7 @@ const LH_OK = {};
 async function lhScan() {
   if (!S || typeof BCQ === 'undefined') return;
   for (const g of BCQ.docs || []) {
-    if (g.k !== 'lh') continue; const u = (+g.ts || 0) + Math.min(180, +g.amt || 0) * 60000; if (u <= Date.now()) continue;
+    if (g.k !== 'lh' || +g.x > 0) continue; const u = (+g.ts || 0) + Math.min(180, +g.amt || 0) * 60000; if (u <= Date.now()) continue;
     if (LH_OK[g.id] === undefined) LH_OK[g.id] = await giftVerify({ id: g.id, to: g.to, amt: +g.amt, ts: +g.ts, sig: g.sig || '', k: 'lh', x: g.x || '' });
     if (LH_OK[g.id] && (!S.lhAdm || S.lhAdm.u < u)) { S.lhAdm = { u, t: +g.ts }; save(); }
   }
@@ -6952,7 +6953,7 @@ const CHEAT_V = 2;
    Statt dass jeder Spieler alle Ranglisten-Einträge einzeln lädt (jeder Eintrag = 1 Firebase-Lesevorgang),
    baut ab und zu EIN Spieler ein Paket („top/rang“) mit allen aktiven Spielern. Alle anderen laden nur dieses
    eine Dokument (= 1 Lesevorgang). Beim Bauen werden nur Spieler nachgeladen, die sich seit dem letzten Paket geändert haben. */
-const SNAP_F = ['name', 'disp', 'bal', 'level', 'color', 'ts', 'big', 'net', 'bxp', 'wag', 'since', 'best', 'ach', 'own', 'tit', 'frm', 'clan', 'wk', 'wkk', 'dv', 'dk', 'mv', 'mk', 'rbw', 'pt', 'pw', 'pwk', 'crl', 'reb'];
+const SNAP_F = ['name', 'disp', 'bal', 'level', 'color', 'ts', 'big', 'net', 'bxp', 'wag', 'since', 'best', 'ach', 'own', 'tit', 'frm', 'clan', 'wk', 'wkk', 'dv', 'dk', 'mv', 'mk', 'rbw', 'pt', 'pw', 'pwk', 'crl', 'reb', 'tr', 'trk', 'ck'];
 let SNAP = null, SNAP_OFF = 0, SNAP_P = null;
 const SNAP_WIN = () => Math.floor(Date.now() / 36e5) * 36e5 - 21 * 864e5;
 function snapPack(docs) { return JSON.stringify({ f: SNAP_F, r: docs.map(d => [d.id, ...SNAP_F.map(k => { const v = d[k]; return v === undefined ? null : typeof v === 'number' ? Math.round(v * 100) / 100 : v; })]) }); }
@@ -8448,6 +8449,341 @@ function discoFx(ms = 4200) {
     if (ab) ab.classList.toggle('on', MS.allIn && !MS.half); if (hb) hb.classList.toggle('on', MS.allIn && !!MS.half); } catch (e) { } }; MS.upd(); }
 } catch (e) { } }; }
 
+
+/* ======================================================================================
+   🎁 Neu (0.0.3): Glücksrad · Poker gegen Bot · Plinko · Level-Kiste · Wochen-Turnier ·
+   Clan-Kasse · Freunde-Wette · geplante Glücksstunde · Saison-Deko
+   ====================================================================================== */
+(function nwCss() { const st = document.createElement('style'); st.dataset.dyn = '1'; st.textContent = `
+.nwban{display:flex;align-items:center;gap:14px;width:100%;margin:10px 0;padding:14px 16px;border-radius:20px;border:1px solid #ffffff1f;background:linear-gradient(135deg,#2a1f08,#15110a);color:#fff;font:inherit;text-align:left;cursor:pointer}
+.nwban .e{font-size:38px;line-height:1}.nwban b{font-size:18px;display:block}.nwban small{color:#d9c48a}
+.nwban.tour{background:linear-gradient(135deg,#0d2238,#0a121c);border-color:#4ab0ff44}.nwban.tour small{color:#9fd0ff}
+.whl{position:relative;width:min(78vw,320px);aspect-ratio:1;margin:10px auto 6px}
+.whl .w{position:absolute;inset:0;border-radius:50%;border:6px solid #f3d27a;box-shadow:0 0 30px rgba(243,210,122,.35);transition:transform 4.2s cubic-bezier(.12,.75,.15,1)}
+.whl .w span{position:absolute;left:50%;top:50%;width:46%;transform-origin:0 50%;font-size:24px;text-align:right;padding-right:8px;margin-top:-14px;line-height:28px}
+.whl .pin{position:absolute;left:50%;top:-14px;margin-left:-14px;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:28px solid #fff;filter:drop-shadow(0 3px 4px #000);z-index:2}
+.whl .hub{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:radial-gradient(circle,#fff6d6,#c9a43e);box-shadow:0 0 12px #000;display:grid;place-items:center;font-size:22px}
+.pk-h{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.pkc{width:min(17vw,78px);aspect-ratio:5/7;border-radius:10px;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:min(6vw,28px);box-shadow:0 4px 10px rgba(0,0,0,.5);position:relative;transition:transform .2s,opacity .2s;cursor:pointer;user-select:none}
+.pkc.r{color:#d0142c}.pkc small{font-size:.8em;line-height:1}.pkc.back{background:repeating-linear-gradient(45deg,#7a1020,#7a1020 6px,#a0182c 6px,#a0182c 12px);color:transparent;border:3px solid #fff}
+.pkc.hold{transform:translateY(-12px);box-shadow:0 0 0 3px #f3d27a,0 8px 16px rgba(0,0,0,.5)}.pkc.hold::after{content:'HALTEN';position:absolute;bottom:-20px;font-size:11px;color:#f3d27a;letter-spacing:1px}
+.pkc.win{box-shadow:0 0 0 3px #3ddc84,0 0 18px #3ddc84}
+.pkdiff{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pkdiff button{padding:10px 4px;border-radius:14px;border:1px solid #ffffff22;background:#ffffff0d;color:#fff;font:inherit;font-weight:800;font-size:14px;line-height:1.25}
+.pkdiff button.on{background:linear-gradient(135deg,#f3d27a,#c9a43e);color:#2a1800;border-color:#f3d27a}.pkdiff small{display:block;font-weight:700;opacity:.8}
+.pl-b{position:relative;width:100%;max-width:440px;margin:10px auto 0;aspect-ratio:1/1.02}
+.pl-b .peg{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:#e9e9ef;box-shadow:0 0 6px #fff8}
+.pl-b .ball{position:absolute;width:16px;height:16px;margin:-8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#ffd84d 45%,#c98a00);box-shadow:0 0 10px #ffd84d;transition:left .11s linear,top .11s cubic-bezier(.5,0,1,1);z-index:2}
+.pl-s{display:grid;gap:3px;max-width:440px;margin:4px auto 0}.pl-s div{border-radius:8px;padding:8px 0;text-align:center;font-weight:900;font-size:clamp(9px,2.4vw,13px);color:#1a0d00;transition:transform .15s}
+.pl-s div.hit{transform:translateY(4px) scale(1.08);box-shadow:0 0 14px #fff}
+.lvbox{text-align:center}.lvbox .c{font-size:110px;display:inline-block;animation:lbShake .5s ease-in-out 3}.lvbox .c.open{animation:lbOpen .6s cubic-bezier(.3,1.8,.5,1) forwards}
+@keyframes lbShake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}@keyframes lbOpen{0%{transform:scale(1)}60%{transform:scale(1.5)}100%{transform:scale(1.25)}}
+.fwi{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}.fwi:last-child{border-bottom:0}.fwi .who{flex:1}
+#snowFx{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+#snowFx i{position:absolute;top:-12px;color:#fff;opacity:.75;animation:snowF linear infinite;text-shadow:0 0 6px #fff8}
+@keyframes snowF{to{transform:translate(var(--sx),105vh) rotate(360deg)}}
+.xhat{position:absolute;left:-14px;top:-22px;font-size:34px;transform:rotate(-24deg);pointer-events:none;z-index:3;filter:drop-shadow(0 2px 3px #000)}`;
+document.head.appendChild(st); })();
+
+const nwBanner = (cls, e, t, s, id) => `<button class="nwban ${cls}" id="${id}"><span class="e">${e}</span><div><b>${t}</b><small>${s}</small></div></button>`;
+
+/* ---------- 🎡 Glücksrad: 1× am Tag gratis ---------- */
+const WH = [ // [Icon, Text, Gewicht, Typ, Wert]
+  ['💰', '1× Bonus', 30, 'm', 1], ['⚡', '+3 Energie', 15, 'e', 3], ['💰', '3× Bonus', 22, 'm', 3], ['🧪', 'Trank ×2', 12, 'p', 2],
+  ['💰', '8× Bonus', 10, 'm', 8], ['🎟️', '+50 BP', 12, 'bp', 50], ['🧪', 'Trank ×4', 6, 'p', 4], ['💎', '25× Jackpot', 3, 'm', 25]];
+const whCols = ['#c9a43e', '#2a6cb0', '#8a3cc9', '#2a9a5a', '#c94a3c', '#d07a1a', '#6a3cc9', '#e0b020'];
+const whReady = () => S && S.whD !== dayKey();
+function whTxt(x) { return x[3] === 'm' ? fmt(r2(base() * x[4])) : x[1]; }
+function openWheel() {
+  const n = WH.length, seg = 360 / n;
+  const grad = WH.map((_, i) => `${whCols[i]} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
+  const o = sheet(`<div class="row sb"><h2>🎡 Glücksrad</h2><button class="x" data-close>${icon('x')}</button></div>
+    <p class="hint" style="margin-top:0">1× am Tag gratis drehen. ${whReady() ? 'Viel Glück! 🍀' : `Schon gedreht – wieder in <b>${untilMidnight()}</b>.`}</p>
+    <div class="whl"><div class="pin"></div><div class="w" id="whW" style="background:conic-gradient(${grad})">${WH.map((x, i) => `<span style="transform:rotate(${i * seg + seg / 2 - 90}deg)">${x[0]}</span>`).join('')}</div><div class="hub">🍀</div></div>
+    <div class="card tight list" style="margin-top:10px">${WH.map((x, i) => `<div class="it" style="padding:8px 14px"><span style="width:14px;height:14px;border-radius:4px;background:${whCols[i]};display:inline-block;margin-right:10px"></span><span style="flex:1">${x[0]} ${whTxt(x)}</span></div>`).join('')}</div>
+    <button class="btn gold w" id="whGo" style="margin-top:12px" ${whReady() ? '' : 'disabled'}>${whReady() ? '🎡 Drehen!' : '✓ Heute schon gedreht'}</button>`);
+  $('#whGo', o).onclick = function () {
+    if (!whReady()) return; this.disabled = true; S.whD = dayKey(); save();
+    const tot = WH.reduce((a, x) => a + x[2], 0); let r = Math.random() * tot, k = 0; for (; k < n; k++) { r -= WH[k][2]; if (r <= 0) break; } k = Math.min(k, n - 1);
+    const w = $('#whW', o), end = 360 * 6 + (360 - (k * seg + seg / 2)) + (Math.random() - .5) * seg * .6;
+    w.style.transform = `rotate(${end}deg)`; let t = 0; const tk = setInterval(() => { try { SND.tick(); } catch (e) { } if (++t > 30) clearInterval(tk); }, 130);
+    setTimeout(() => { const x = WH[k], txt = whTxt(x);
+      if (x[3] === 'm') earn(r2(base() * x[4]), 'Glücksrad'); else if (x[3] === 'e') addEnergy(x[4]); else if (x[3] === 'p') S.pot[x[4]] = (S.pot[x[4]] || 0) + 1; else if (x[3] === 'bp' && typeof bpAdd === 'function') bpAdd(x[4]);
+      save(); hdr(true); SND.big(); FX.burst(x[4] >= 8 ? 160 : 70, { coins: true }); if (x[4] >= 25 && x[3] === 'm') discoFx();
+      toast(`🎡 Gewonnen: ${x[0]} <b>${txt}</b>`, 'good', 5000); this.textContent = `🎉 ${x[0]} ${txt}`; if (curPage === 'halle') go('halle', true); }, 4400);
+  };
+}
+
+/* ---------- 🎁 Level-Kiste: alle 10 Level ---------- */
+setInterval(() => { try {
+  if (!S || !S.level) return; const L = Math.floor(S.level / 10) * 10;
+  if (S.lvBoxL == null) { S.lvBoxL = L; save(); return; } // ab jetzt zählen (keine Kisten rückwirkend)
+  if (L > S.lvBoxL && L >= 10) whenFree(() => { if (Math.floor(S.level / 10) * 10 <= S.lvBoxL) return; S.lvBoxL += 10; save(); openLvBox(S.lvBoxL); });
+} catch (e) { } }, 4000);
+function openLvBox(lv) {
+  const m = r2(base() * (6 + lv / 4)), pot = lv >= 50 ? 6 : 4, en = 5;
+  earn(m, 'Level-Kiste'); S.pot[pot] = (S.pot[pot] || 0) + 1; addEnergy(en); if (typeof bpAdd === 'function') bpAdd(100); save(); hdr(true);
+  const o = sheet(`<div class="lvbox"><div class="c" id="lbC">🎁</div><h2 style="font-size:30px;margin:6px 0">Level ${lv} erreicht!</h2><p class="hint">Deine Level-Kiste:</p>
+    <div id="lbR" style="opacity:0;transition:opacity .5s"><div class="card tight list rl"><div class="it">💰 <b style="margin-left:8px">${fmt(m)}</b></div><div class="it">🧪 <b style="margin-left:8px">Glückstrank ×${pot}</b></div><div class="it">⚡ <b style="margin-left:8px">+${en} Energie</b></div><div class="it">🎟️ <b style="margin-left:8px">+100 Battle-Pass-Punkte</b></div></div></div>
+    <button class="btn gold w" data-close style="margin-top:12px">Super!</button></div>`);
+  SND.click(); setTimeout(() => { const c = $('#lbC', o); if (!c) return; c.textContent = '🎉'; c.classList.add('open'); $('#lbR', o).style.opacity = 1; SND.big(); FX.burst(160, { coins: true }); vib([60, 40, 120]); }, 1600);
+}
+
+/* ---------- 🃏 Poker gegen Bot (5-Karten-Draw) – je schwerer, desto mehr Gewinn ---------- */
+const PKD = [['Leicht', 1.6, 0], ['Mittel', 1.9, 1], ['Schwer', 2.5, 2], ['Profi', 3.1, 3]]; // RTP ≈ 95 % (simuliert)
+const PK = { d: 1, st: null, ph: 'bet', p: [], b: [], hold: [], deck: [] };
+const pkR = '23456789TJQKA', pkS = ['♠', '♥', '♦', '♣'];
+function pkDeck() { const d = []; for (let i = 0; i < 52; i++) d.push(i); for (let i = 51; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; }
+function pkScore(h) {
+  const r = h.map(c => c >> 2).sort((a, b) => b - a), s = h.map(c => c & 3), cnt = {}; r.forEach(x => cnt[x] = (cnt[x] || 0) + 1);
+  const g = Object.entries(cnt).map(([k, v]) => [v, +k]).sort((a, b) => b[0] - a[0] || b[1] - a[1]), fl = s.every(x => x === s[0]);
+  let st = false, top = r[0]; if (new Set(r).size === 5) { if (r[0] - r[4] === 4) st = true; else if (r[0] === 12 && r[1] === 3) { st = true; top = 3; } }
+  const cat = st && fl ? 8 : g[0][0] === 4 ? 7 : g[0][0] === 3 && g[1][0] === 2 ? 6 : fl ? 5 : st ? 4 : g[0][0] === 3 ? 3 : g[0][0] === 2 && g[1][0] === 2 ? 2 : g[0][0] === 2 ? 1 : 0;
+  return [cat, ...(st ? [top] : g.map(x => x[1]))];
+}
+const pkCmp = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const x = a[i] ?? -1, y = b[i] ?? -1; if (x !== y) return x > y ? 1 : -1; } return 0; };
+const PK_N = ['Höchste Karte', 'Ein Paar', 'Zwei Paare', 'Drilling', 'Straße', 'Flush', 'Full House', 'Vierling', 'Straight Flush'];
+function pkHold(h) {
+  const sc = pkScore(h); if (sc[0] >= 4) return [0, 1, 2, 3, 4];
+  const r = h.map(c => c >> 2), s = h.map(c => c & 3), cnt = {}; r.forEach(x => cnt[x] = (cnt[x] || 0) + 1);
+  if (sc[0] >= 1) return r.map((x, i) => cnt[x] >= 2 ? i : -1).filter(i => i >= 0);
+  for (let su = 0; su < 4; su++) { const idx = s.map((x, i) => x === su ? i : -1).filter(i => i >= 0); if (idx.length === 4) return idx; }
+  const ord = r.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]); return ord[0][0] >= 9 ? (ord[1][0] >= 9 ? [ord[0][1], ord[1][1]] : [ord[0][1]]) : [ord[0][1]];
+}
+const pkDraw = (h, hold, d) => h.map((c, i) => hold.includes(i) ? c : d.pop());
+function pkBot(h, lv, d) {
+  if (lv === 0) return pkDraw(h, Math.random() < .5 ? pkHold(h) : [0, 1, 2, 3, 4].filter(() => Math.random() < .4), d);
+  const hold = pkHold(h); if (lv === 1) return pkDraw(h, hold, d);
+  let best = null; for (let k = 0; k < (lv === 2 ? 2 : 3); k++) { const x = pkDraw(h, hold, d); if (!best || pkCmp(pkScore(x), pkScore(best)) > 0) best = x; } return best;
+}
+const pkCard = (c, cls = '', i) => c == null ? `<div class="pkc back"></div>` : `<div class="pkc ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : ''} ${cls}" ${i != null ? `data-pi="${i}"` : ''}>${pkR[c >> 2].replace('T', '10')}<small>${pkS[c & 3]}</small></div>`;
+function renderPoker(el) {
+  const ch = CHIPS.filter(c => c <= stakeMax()).slice(-6); if (PK.st == null || !ch.includes(PK.st)) PK.st = ch[Math.max(0, ch.length - 3)] || .5;
+  const dd = PKD[PK.d], ph = PK.ph;
+  el.innerHTML = `<button class="btn dark sm" id="back">${icon('left')} Minispiele</button>
+    <h1 class="t" style="margin-top:16px">Poker gegen Bot 🤖</h1><p class="sub">5 Karten · bis zu 5 tauschen · bessere Hand gewinnt. Je stärker der Bot, desto mehr zahlt ein Sieg.</p>
+    <div class="card"><div class="lbl2" style="margin-top:0">🤖 Bot ${ph === 'bet' ? '' : `· ${dd[0]}`}</div><div class="pk-h">${ph === 'end' ? PK.b.map(c => pkCard(c, PK.res < 0 ? 'win' : '')).join('') : '<div class="pkc back"></div>'.repeat(5)}</div>
+      ${ph === 'end' ? `<p style="text-align:center;margin:4px 0 0;color:var(--mut)">${PK_N[pkScore(PK.b)[0]]}</p>` : ''}
+      <div class="lbl2">🧑 Du ${ph === 'draw' ? '· Karten antippen zum Halten' : ''}</div><div class="pk-h" id="pkP" style="margin-bottom:22px">${PK.p.length ? PK.p.map((c, i) => pkCard(c, (PK.hold.includes(i) && ph === 'draw' ? 'hold' : '') + (ph === 'end' && PK.res > 0 ? ' win' : ''), i)).join('') : '<div class="pkc back"></div>'.repeat(5)}</div>
+      ${PK.p.length ? `<p style="text-align:center;margin:0 0 8px;font-weight:800">${PK_N[pkScore(PK.p)[0]]}</p>` : ''}
+      ${ph === 'end' ? `<p style="text-align:center;font-size:22px;font-weight:900;margin:6px 0;color:${PK.res > 0 ? '#3ddc84' : PK.res < 0 ? '#ff6b6b' : '#fff'}">${PK.res > 0 ? `🎉 Gewonnen: +${fmt(r2(PK.bet * dd[1]))}` : PK.res < 0 ? '😢 Der Bot gewinnt' : '🤝 Unentschieden – Einsatz zurück'}</p>` : ''}
+      ${ph === 'draw' ? `<button class="btn white w" id="pkDr" style="font-size:20px">Tauschen (${5 - PK.hold.length} Karten)</button>` : `
+      <div class="lbl2">Schwierigkeit</div><div class="pkdiff" id="pkD">${PKD.map((x, i) => `<button class="${i === PK.d ? 'on' : ''}" data-d="${i}">${x[0]}<small>${String(x[1]).replace('.', ',')}× Gewinn</small></button>`).join('')}</div>
+      <div class="lbl2">Einsatz</div><div class="chs" id="pkC">${ch.map(c => `<button class="btn ${c === PK.st ? 'gold' : 'dark'} xs" data-c="${c}">${fmt(c)}</button>`).join('')}</div>
+      <button class="btn white w" id="pkGo" style="margin-top:12px;font-size:20px">Karten geben · ${fmt(PK.st)}</button>`}</div>
+    <p class="hint">Gewinn = Einsatz × Faktor (inkl. Einsatz). Leicht ${PKD[0][1]}× · Mittel ${PKD[1][1]}× · Schwer ${PKD[2][1]}× · Profi ${PKD[3][1]}×. Glückstränke wirken hier nicht.</p>`;
+  $('#back', el).onclick = () => { if (PK.ph === 'draw') return toast('Erst die Runde zu Ende spielen!'); go('spiele'); };
+  const D = $('#pkD', el); if (D) D.onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; PK.d = +b.dataset.d; SND.click(); renderPoker(el); };
+  const C = $('#pkC', el); if (C) C.onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; PK.st = +b.dataset.c; SND.click(); renderPoker(el); };
+  const G = $('#pkGo', el); if (G) G.onclick = () => { const a = PK.st; if (a > stakeMax() + 1e-9) return toast(`Höchstens ${fmt(stakeMax())}`, 'bad'); if (!bet(a, 'Poker')) return; persist();
+    PK.deck = pkDeck(); PK.p = [0, 1, 2, 3, 4].map(() => PK.deck.pop()); PK.b = [0, 1, 2, 3, 4].map(() => PK.deck.pop()); PK.hold = pkHold(PK.p); PK.bet = a; PK.lv = PK.d; PK.ph = 'draw'; SND.coin(); renderPoker(el); };
+  const P = $('#pkP', el); if (P && ph === 'draw') P.onclick = e => { const c = e.target.closest('[data-pi]'); if (!c) return; const i = +c.dataset.pi; PK.hold = PK.hold.includes(i) ? PK.hold.filter(x => x !== i) : [...PK.hold, i]; SND.click(); renderPoker(el); };
+  const R = $('#pkDr', el); if (R) R.onclick = () => {
+    PK.p = pkDraw(PK.p, PK.hold, PK.deck); PK.b = pkBot(PK.b, PK.lv, PK.deck); PK.res = pkCmp(pkScore(PK.p), pkScore(PK.b)); PK.ph = 'end';
+    const m = PKD[PK.lv][1]; PK.d = PK.lv;
+    if (PK.res > 0) { payout(r2(PK.bet * m), 'Poker', PK.bet); SND.big(); FX.burst(80, { coins: true }); if (PK.lv >= 2 && pkScore(PK.p)[0] >= 6) discoFx(); }
+    else if (PK.res === 0) { payout(PK.bet, 'Poker', PK.bet); SND.click(); } else SND.lose();
+    S.st.rounds++; save(); hdr(true); renderPoker(el);
+  };
+}
+
+/* ---------- 🔻 Plinko ---------- */
+const PL_ROWS = 10, PL_M = { low: [8.5, 2.9, 1.34, 1.06, .96, .48, .96, 1.06, 1.34, 2.9, 8.5], mid: [21, 4.8, 1.92, 1.34, .58, .38, .58, 1.34, 1.92, 4.8, 21], high: [73, 10, 2.88, .86, .29, .19, .29, .86, 2.88, 10, 73] };
+const PLR = { low: 'Niedrig', mid: 'Mittel', high: 'Hoch' };
+const PL = { risk: 'mid', st: null, live: 0 };
+const plCol = m => m >= 10 ? '#ff4b6e' : m >= 2 ? '#ff9f43' : m >= 1 ? '#ffd84d' : '#7ad07a';
+function renderPlinko(el) {
+  const ch = CHIPS.filter(c => c <= stakeMax()).slice(-6); if (PL.st == null || !ch.includes(PL.st)) PL.st = ch[Math.max(0, ch.length - 3)] || .5;
+  const M = PL_M[PL.risk];
+  let pegs = ''; for (let r = 0; r < PL_ROWS; r++) for (let k = 0; k <= r + 1; k++) { const x = 50 + (k - (r + 1) / 2) * (100 / (PL_ROWS + 2)), y = 6 + r * (90 / PL_ROWS); pegs += `<i class="peg" style="left:${x}%;top:${y}%"></i>`; }
+  el.innerHTML = `<button class="btn dark sm" id="back">${icon('left')} Minispiele</button>
+    <h1 class="t" style="margin-top:16px">Plinko 🔻</h1><p class="sub">Lass die Kugel fallen – wo sie landet, entscheidet der Multiplikator. Mehrere Kugeln gleichzeitig gehen auch!</p>
+    <div class="card"><div class="pl-b" id="plB">${pegs}</div><div class="pl-s" id="plS" style="grid-template-columns:repeat(${M.length},1fr)">${M.map(m => `<div style="background:${plCol(m)}">${String(m).replace('.', ',')}×</div>`).join('')}</div>
+      <div class="lbl2">Risiko</div><div class="pkdiff" id="plR" style="grid-template-columns:repeat(3,1fr)">${Object.keys(PLR).map(k => `<button class="${k === PL.risk ? 'on' : ''}" data-r="${k}">${PLR[k]}<small>bis ${PL_M[k][0]}×</small></button>`).join('')}</div>
+      <div class="lbl2">Einsatz</div><div class="chs" id="plC">${ch.map(c => `<button class="btn ${c === PL.st ? 'gold' : 'dark'} xs" data-c="${c}">${fmt(c)}</button>`).join('')}</div>
+      <button class="btn white w" id="plGo" style="margin-top:12px;font-size:20px">Kugel fallen lassen · ${fmt(PL.st)}</button></div>
+    <p class="hint">Glückstränke wirken hier nicht.</p>`;
+  $('#back', el).onclick = () => go('spiele');
+  $('#plR', el).onclick = e => { const b = e.target.closest('[data-r]'); if (!b || PL.live) return PL.live && toast('Warte, bis alle Kugeln unten sind'); PL.risk = b.dataset.r; SND.click(); renderPlinko(el); };
+  $('#plC', el).onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; PL.st = +b.dataset.c; SND.click(); $('#plGo', el).textContent = `Kugel fallen lassen · ${fmt(PL.st)}`; $$('#plC [data-c]', el).forEach(x => x.className = 'btn ' + (+x.dataset.c === PL.st ? 'gold' : 'dark') + ' xs'); };
+  $('#plGo', el).onclick = () => {
+    const a = PL.st, risk = PL.risk; if (a > stakeMax() + 1e-9) return toast(`Höchstens ${fmt(stakeMax())}`, 'bad'); if (PL.live >= 8) return; if (!bet(a, 'Plinko')) return; persist(); PL.live++;
+    const B = $('#plB', el), ball = document.createElement('div'); ball.className = 'ball'; ball.style.left = '50%'; ball.style.top = '0%'; B.appendChild(ball);
+    let k = 0, r = 0; const step = () => {
+      if (!ball.isConnected) { PL.live = Math.max(0, PL.live - 1); return; }
+      if (r >= PL_ROWS) { const m = PL_M[risk][k], w = r2(a * m); PL.live = Math.max(0, PL.live - 1); ball.remove(); const sl = $$('#plS div', el)[k];
+        if (sl) { sl.classList.add('hit'); setTimeout(() => sl.classList.remove('hit'), 300); }
+        if (w > 0) payout(w, 'Plinko', a); S.st.rounds++; save(); hdr(true);
+        if (m >= 2) { SND.win(); FX.burst(m >= 10 ? 90 : 30, { coins: true }); if (m >= 20) discoFx(); } else SND.click(); return; }
+      if (Math.random() < .5) k++; r++; try { SND.tick(); } catch (e) { }
+      ball.style.left = (50 + (k - r / 2) * (100 / (PL_ROWS + 2))) + '%'; ball.style.top = (6 + (r - .5) * (90 / PL_ROWS)) + '%';
+      setTimeout(step, 115);
+    }; setTimeout(step, 60);
+  };
+}
+PAGES.poker = renderPoker; PAGES.plinko = renderPlinko;
+{ const Sp = PAGES.spiele; PAGES.spiele = el => { Sp(el); const sec = [...$$('.sec', el)].find(s => /Casino-Tische/.test(s.textContent)); const xg = sec && sec.nextElementSibling; if (!xg) return;
+  xg.insertAdjacentHTML('beforeend', `<button class="card gm xcard" data-y2="poker" style="position:relative"><span class="neu">NEU</span><div class="ibox" style="font-size:38px">🤖</div><h4>Poker gegen Bot</h4><p>4 Schwierigkeiten – bis 3,1× Gewinn</p></button>
+    <button class="card gm xcard" data-y2="plinko" style="position:relative"><span class="neu">NEU</span><div class="ibox" style="font-size:38px">🔻</div><h4>Plinko</h4><p>Kugel fallen lassen – bis 73×</p></button>`);
+  $$('[data-y2]', el).forEach(b => b.onclick = () => { SND.click(); go(b.dataset.y2); }); }; }
+
+/* ---------- 🏆 Wochen-Turnier: jede Woche ein anderer Automat, höchster Gewinn-Multiplikator gewinnt ---------- */
+const tourMi = () => { const L = MACH.map((m, i) => i).filter(i => !MACH[i].rb); return L[hashStr('tour' + weekKey()) % L.length]; };
+const tourM = () => MACH[tourMi()];
+function tourMe() { if (!S.tour || S.tour.k !== weekKey()) S.tour = { k: weekKey(), b: 0 }; return S.tour; }
+{ const P0 = payout; payout = (a, game, stake) => { const r = P0(a, game, stake); try { if (S && stake > 0 && a > 0 && game === tourM().n) { const t = tourMe(), x = Math.floor(a / stake * 100) / 100; if (x > t.b) { t.b = x; save(); lbLast = ''; if (x >= 10) whenFree(() => toast(`🏆 Neuer Turnier-Rekord: ${xfN(x)}×!`, 'good', 3500)); } } } catch (e) { } return r; }; }
+async function openTour() {
+  const m = tourM(), me = tourMe();
+  const o = sheet(`<div class="row sb"><h2>🏆 Wochen-Turnier</h2><button class="x" data-close>${icon('x')}</button></div>
+    <p class="hint" style="margin-top:0">Diese Woche zählt nur der Automat <b>${esc(m.n)}</b>${m.lvl ? ` (ab Level ${m.lvl})` : ''}: Wer den <b>höchsten Gewinn-Multiplikator</b> schafft, gewinnt. Endet in <b>${wkLeft()}</b>.</p>
+    <div class="card"><div class="row sb"><span>Dein bester Dreh</span><b class="num" style="font-size:24px">${me.b ? xfN(me.b) + '×' : '–'}</b></div>
+      <button class="btn gold w" id="toPlay" style="margin-top:10px">🎰 ${esc(m.n)} spielen</button></div>
+    <div class="sec">Rangliste</div><div id="toL"><div class="empty">Lade …</div></div>`);
+  $('#toPlay', o).onclick = () => { if (m.lvl && S.level < m.lvl) return toast(`🔒 ${m.n} gibt's ab Level ${m.lvl}`, 'bad'); o.close(); setTimeout(() => openMachine(tourMi()), 250); };
+  let L = []; try { L = (await snapDocs()).filter(d => d.trk === weekKey() && +d.tr > 0 && d.id !== S.lbId && !(typeof lbhHas === 'function' && lbhHas(d.name))).map(d => ({ n: d.disp || d.name, name: d.name, x: +d.tr })); } catch (e) { }
+  if (me.b > 0) L.push({ n: S.disp, name: S.name, x: me.b, me: 1 }); L.sort((a, b) => b.x - a.x);
+  if (!o.isConnected) return;
+  $('#toL', o).innerHTML = L.length ? `<div class="card tight list rl">${L.slice(0, 20).map((r, i) => `<div class="it ${r.me ? 'me' : ''}"><span class="rn">${['🥇', '🥈', '🥉'][i] || i + 1}</span><div class="who"><b>${esc(r.n)}</b><small>@${esc(r.name)}</small></div><span class="w num">${xfN(r.x)}×</span></div>`).join('')}</div>
+    ${isAdm() && L[0] ? `<button class="btn gold w" id="toRw" style="margin-top:12px">👑 Preis an den Sieger @${esc(L[0].name)}</button>` : ''}` : '<div class="empty">Noch niemand dabei – sei der Erste! 🎰</div>';
+  const rw = $('#toRw', o); if (rw) rw.onclick = async () => { const a = 50000; if (!await confirmBox(`${fmt(a)} an @${esc(L[0].name)}?`, 'Preis fürs Wochen-Turnier.', 'Schicken')) return; try { await giftSend(L[0].name.toLowerCase(), a, `🏆 Wochen-Turnier gewonnen (${xfN(L[0].x)}×)!`); toast('🏆 Preis geschickt', 'good'); rw.disabled = true; } catch (e) { toast('Fehler: ' + e.message, 'bad'); } };
+}
+
+/* ---------- 🏠 Spielhalle: Glücksrad + Turnier ---------- */
+{ const H = PAGES.halle; PAGES.halle = el => { H(el); try { const t = $('.halle-top', el); if (!t) return; const m = tourM(), me = tourMe();
+  t.insertAdjacentHTML('afterend', (whReady() ? nwBanner('', '🎡', 'Glücksrad – 1× täglich gratis!', 'Jetzt drehen und Geld, Energie oder Tränke gewinnen', 'nwWh') : '') +
+    nwBanner('tour', '🏆', `Wochen-Turnier: ${esc(m.n)}`, `Höchster Multiplikator gewinnt · dein Bester: ${me.b ? xfN(me.b) + '×' : '–'} · noch ${wkLeft()}`, 'nwTo'));
+  const w = $('#nwWh', el); if (w) w.onclick = openWheel; $('#nwTo', el).onclick = openTour; } catch (e) { } }; }
+
+/* ---------- 💰 Clan-Kasse: Mitglieder zahlen ein, der Leiter verteilt ---------- */
+const CK_RE = /^¤CK\|([^|]+)\|([\d.]+)$/;
+{ const T0 = clDmText; clDmText = (t, mine) => { const p = CK_RE.exec(t || ''); if (p) return mine ? `💰 ${fmt(+p[2])} in die Clan-Kasse [${clShow(p[1])}] eingezahlt` : `💰 hat ${fmt(+p[2])} in die Clan-Kasse [${clShow(p[1])}] eingezahlt`; return T0(t, mine); }; }
+function ckCheck(list) {
+  S.ckGot = S.ckGot || [];
+  for (const m of list) { const p = CK_RE.exec(m.txt || ''); if (!p || m.an !== meKey() || m.von === meKey() || S.ckGot.includes(m.id)) continue;
+    if ((+m.ts || 0) < (S.created || 0) || Date.now() - (+m.ts || 0) > 14 * 864e5) continue;
+    const a = Math.min(r2(+p[2]), 1e12); S.ckGot.push(m.id); if (S.ckGot.length > 200) S.ckGot = S.ckGot.slice(-200); if (!(a > 0)) continue;
+    if (S.clan && S.clan.tag === p[1]) { S.clKasse = r2((S.clKasse || 0) + a); save(); lbLast = ''; whenFree(() => toast(`💰 <b>${esc(m.disp || m.von)}</b> hat ${fmt(a)} in die Clan-Kasse eingezahlt`, 'good', 5000)); }
+    else { S.bal = r2(S.bal + a); save(); hdr(true); whenFree(() => toast(`💰 ${fmt(a)} von ${esc(m.disp || m.von)} zurückgebucht (du bist nicht mehr Leiter dieses Clans)`, '', 5000)); }
+  }
+}
+{ const P0 = payCheck; payCheck = list => { P0(list); try { ckCheck(list); } catch (e) { } try { fwCheck(list); } catch (e) { } }; }
+async function openKasse() {
+  if (!S.clan) return; const tag = S.clan.tag, mem = await clanMembers(tag).catch(() => []), c = (await clanList().catch(() => [])).find(x => x.id === tag);
+  const lead = mem.find(r => clIsOwn(c, r.name)), iAm = clIsOwn(c), kasse = iAm ? r2(S.clKasse || 0) : (lead ? +lead.ck || 0 : 0);
+  const o = sheet(`<div class="row sb"><h2>💰 Clan-Kasse</h2><button class="x" data-close>${icon('x')}</button></div>
+    <p class="hint" style="margin-top:0">Alle Mitglieder können einzahlen. Der Leiter${lead ? ` (<b>@${esc(lead.name)}</b>)` : ''} verteilt das Geld als Preise an Mitglieder.</p>
+    <div class="stat"><small>In der Kasse</small><b class="num pos" style="font-size:32px">${fmt(kasse)}</b>${iAm ? '' : '<small style="color:var(--mut)">Stand von vor ein paar Minuten</small>'}</div>
+    ${iAm ? '' : `<div class="lbl2">Einzahlen</div><div class="row"><input class="inp num" id="ckA" type="number" min="10" placeholder="Betrag in €"><button class="btn gold sm" id="ckIn">Einzahlen</button></div>`}
+    ${iAm ? `<div class="lbl2">Preis auszahlen (du bist Leiter)</div><select class="inp" id="ckTo">${mem.filter(r => r.name !== S.name).map(r => `<option value="${esc(r.name)}">${esc(r.disp || r.name)} (@${esc(r.name)})</option>`).join('')}</select>
+      <div class="row" style="margin-top:8px"><input class="inp num" id="ckOutA" type="number" min="1" placeholder="Betrag in €"><button class="btn gold sm" id="ckOut">Auszahlen</button></div>` : ''}`);
+  const inB = $('#ckIn', o); if (inB) inB.onclick = async () => { const a = r2(+$('#ckA', o).value || 0); if (!(a >= 10)) return toast('Mindestens 10 €', 'bad'); if (!lead) return toast('Euer Clan hat gerade keinen Leiter', 'bad'); if (a > S.bal + 1e-9) return toast('So viel Guthaben hast du nicht', 'bad');
+    inB.disabled = true; S.bal = r2(S.bal - a); save(); hdr(true);
+    try { await dmSend(lead.name.toLowerCase(), `¤CK|${tag}|${a}`); SND.coin(); toast(`💰 ${fmt(a)} eingezahlt`, 'good'); o.close(); } catch (e) { S.bal = r2(S.bal + a); save(); hdr(true); inB.disabled = false; toast('Nicht geklappt – Geld ist zurück', 'bad'); } };
+  const outB = $('#ckOut', o); if (outB) outB.onclick = async () => { const a = r2(+$('#ckOutA', o).value || 0), to = $('#ckTo', o).value; if (!to) return toast('Kein Mitglied ausgewählt', 'bad'); if (!(a > 0) || a > (S.clKasse || 0) + 1e-9) return toast(`In der Kasse sind nur ${fmt(S.clKasse || 0)}`, 'bad');
+    outB.disabled = true; S.clKasse = r2(S.clKasse - a); save(); lbLast = '';
+    try { await dmSend(to.toLowerCase(), `¤PAY|${a}|${a}`); SND.win(); toast(`💸 ${fmt(a)} aus der Clan-Kasse an @${esc(to)}`, 'good'); o.close(); } catch (e) { S.clKasse = r2(S.clKasse + a); save(); outB.disabled = false; toast('Nicht geklappt', 'bad'); } };
+}
+{ const RC = renderClan; renderClan = async (el, ...a) => { const r = await RC(el, ...a); try { if (S.clan) { const lv = $('#clLeave', el); if (lv && !$('#ckBtn', el)) { lv.insertAdjacentHTML('beforebegin', `<button class="btn gold w" id="ckBtn" style="margin-top:10px">💰 Clan-Kasse</button>`); $('#ckBtn', el).onclick = openKasse; } } } catch (e) { } return r; }; PAGES.clan = renderClan; }
+setInterval(() => { try { const el = document.querySelector('#clLeave'); if (el && S && S.clan && !document.getElementById('ckBtn')) { el.insertAdjacentHTML('beforebegin', `<button class="btn gold w" id="ckBtn" style="margin-top:10px">💰 Clan-Kasse</button>`); document.getElementById('ckBtn').onclick = openKasse; } } catch (e) { } }, 700);
+
+/* ---------- 🎯 Freunde-Wette: Wer gewinnt heute mehr? Gewinner bekommt den Topf minus 10 % Steuer ---------- */
+const FW_TAX = .1, FW_RE = /^¤FW(A|N|R)?\|/;
+const fwAll = () => (S.fw = S.fw || {});
+const fwMy = w => r2(((S.dy && S.dy.k === w.day) ? S.dy.v : (w.last || 0)) - (w.b0 || 0));
+{ const T0 = clDmText; clDmText = (t, mine) => { const p = String(t || '').split('|'); if (FW_RE.test(t || '')) { const typ = p[0];
+  if (typ === '¤FW') return mine ? `🎯 Tages-Wette über ${fmt(+p[2])} geschickt` : `🎯 fordert dich zur Tages-Wette heraus: ${fmt(+p[2])}! → Freunde`; if (typ === '¤FWA') return mine ? '🎯 Wette angenommen' : '🎯 hat deine Wette angenommen!'; if (typ === '¤FWN') return mine ? '🎯 Wette abgelehnt' : '🎯 hat deine Wette abgelehnt'; return mine ? '🎯 Wett-Ergebnis geschickt' : '🎯 Wett-Ergebnis'; } return T0(t, mine); }; }
+function fwCheck(list) {
+  S.fwGot = S.fwGot || []; const F = fwAll();
+  for (const m of list) { const t = m.txt || ''; if (!FW_RE.test(t) || m.an !== meKey() || m.von === meKey() || S.fwGot.includes(m.id)) continue;
+    if ((+m.ts || 0) < (S.created || 0) || Date.now() - (+m.ts || 0) > 4 * 864e5) continue;
+    S.fwGot.push(m.id); if (S.fwGot.length > 200) S.fwGot = S.fwGot.slice(-200);
+    const p = t.split('|'), id = p[1], w = F[id];
+    if (p[0] === '¤FW') { if (w) continue; const st = Math.min(r2(+p[2]), 1e9); if (!(st > 0) || p[3] !== dayKey()) continue;
+      F[id] = { id, opp: m.von, oppD: m.disp || m.von, st, day: p[3], role: 'b', state: 'inv', ts: Date.now() }; save();
+      whenFree(() => { SND.win(); toast(`🎯 <b>${esc(m.disp || m.von)}</b> fordert dich zur Tages-Wette heraus (${fmt(st)}) – tippen`, 'good', 7000, () => go('freunde')); }); }
+    else if (!w || w.opp !== m.von) continue;
+    else if (p[0] === '¤FWA' && w.role === 'a' && w.state === 'wait') { w.state = 'run'; w.b0 = S.dy && S.dy.k === w.day ? S.dy.v : 0; save(); whenFree(() => toast(`🎯 ${esc(w.oppD)} hat die Wette angenommen – los geht's!`, 'good', 5000)); }
+    else if (p[0] === '¤FWN' && w.role === 'a' && w.state === 'wait') { w.state = 'no'; S.bal = r2(S.bal + w.st); hdr(true); save(); whenFree(() => toast(`🎯 ${esc(w.oppD)} hat abgelehnt – dein Einsatz ist zurück`, '', 5000)); }
+    else if (p[0] === '¤FWR') { w.opV = r2(+p[2] || 0); save(); }
+  }
+  fwTick();
+}
+function fwTick() {
+  if (!S) return; const F = fwAll(), today = dayKey(); let ch = false;
+  for (const w of Object.values(F)) {
+    if (w.state === 'run' && S.dy && S.dy.k === w.day) w.last = S.dy.v; // Stand des Wett-Tages merken
+    if (w.state === 'wait' && w.day !== today) { w.state = 'exp'; S.bal = r2(S.bal + w.st); hdr(true); ch = true; whenFree(() => toast(`🎯 ${esc(w.oppD)} hat nicht reagiert – dein Einsatz ist zurück`, '', 5000)); }
+    if (w.state === 'inv' && w.day !== today) { w.state = 'exp'; ch = true; }
+    if (w.state === 'run' && w.day !== today) { w.my = fwMy(w); w.state = 'rep'; ch = true; dmSend(w.opp, `¤FWR|${w.id}|${w.my}`).catch(() => { w.state = 'run'; }); }
+    if (w.state === 'rep' && w.opV != null) { const pot = r2(w.st * 2), win = r2(pot * (1 - FW_TAX)); ch = true;
+      if (w.my > w.opV) { w.state = 'won'; earn(win, 'Freunde-Wette'); whenFree(() => { SND.big(); FX.burst(120, { coins: true }); toast(`🎯 Wette gegen ${esc(w.oppD)} gewonnen! +${fmt(win)} (10 % Steuer abgezogen)`, 'good', 7000); }); }
+      else if (w.my < w.opV) { w.state = 'lost'; whenFree(() => toast(`🎯 Wette gegen ${esc(w.oppD)} verloren (${fmt(w.my)} vs. ${fmt(w.opV)})`, 'bad', 6000)); }
+      else { w.state = 'tie'; S.bal = r2(S.bal + w.st); hdr(true); whenFree(() => toast(`🎯 Unentschieden gegen ${esc(w.oppD)} – Einsatz zurück`, '', 5000)); } }
+    if (w.state === 'rep' && w.opV == null && Date.now() - new Date(w.day + 'T00:00:00').getTime() > 3 * 864e5) { w.state = 'void'; S.bal = r2(S.bal + w.st); hdr(true); ch = true; }
+  }
+  for (const [k, w] of Object.entries(F)) if (['won', 'lost', 'tie', 'no', 'exp', 'void'].includes(w.state) && Date.now() - (w.ts || 0) > 7 * 864e5) { delete F[k]; ch = true; }
+  if (ch) save();
+}
+setInterval(() => { try { fwTick(); } catch (e) { } }, 15000);
+function fwHTML() {
+  const L = Object.values(fwAll()).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 8);
+  const st = w => ({ inv: '📨 Einladung – annehmen?', wait: '⏳ wartet auf Antwort', run: `🔥 läuft heute · du: ${fmt(fwMy(w))}`, rep: '⏳ Auswertung …', won: '🏆 gewonnen', lost: '😢 verloren', tie: '🤝 unentschieden', no: '❌ abgelehnt', exp: '⌛ abgelaufen', void: '↩️ zurückgebucht' })[w.state] || w.state;
+  return `<div class="sec">🎯 Tages-Wetten <small>Wer gewinnt heute mehr? · 10 % Steuer</small></div><div class="card tight list" id="fwL">
+    ${L.map(w => `<div class="fwi"><div class="who"><b>${esc(w.oppD)} · ${fmt(w.st)}</b><small>${st(w)}</small></div>${w.state === 'inv' ? `<button class="btn gold xs" data-fwa="${w.id}">Annehmen</button><button class="btn dark xs" data-fwn="${w.id}">Nein</button>` : ''}</div>`).join('')}
+    <div class="fwi"><button class="btn gold w" id="fwNew">🎯 Freund herausfordern</button></div></div>`;
+}
+function fwNew(after) {
+  const fr = frList(); if (!fr.length) return toast('Füg zuerst Freunde hinzu', 'bad');
+  const ch = CHIPS.filter(c => c >= 10 && c <= Math.max(10, S.bal)).slice(-6);
+  const o = sheet(`<div class="row sb"><h2>🎯 Tages-Wette</h2><button class="x" data-close>${icon('x')}</button></div>
+    <p class="hint" style="margin-top:0">Ihr setzt beide gleich viel. Wer <b>heute (bis Mitternacht)</b> mehr gewinnt, bekommt den Topf – minus <b>10 % Steuer</b>.</p>
+    <div class="lbl2">Freund</div><select class="inp" id="fwTo">${fr.map(f => `<option value="${esc(f.k)}">${esc(f.d)}</option>`).join('')}</select>
+    <div class="lbl2">Einsatz</div><div class="chs" id="fwC">${ch.map((c, i) => `<button class="btn ${i === Math.max(0, ch.length - 3) ? 'gold' : 'dark'} xs" data-c="${c}">${fmt(c)}</button>`).join('')}</div>
+    <button class="btn gold w" id="fwGo" style="margin-top:14px">Herausfordern</button>`);
+  let st = ch[Math.max(0, ch.length - 3)] || 10;
+  $('#fwC', o).onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; st = +b.dataset.c; $$('#fwC [data-c]', o).forEach(x => x.className = 'btn ' + (+x.dataset.c === st ? 'gold' : 'dark') + ' xs'); };
+  $('#fwGo', o).onclick = async function () { const k = $('#fwTo', o).value, f = fr.find(x => x.k === k); if (!f) return;
+    if (st > S.bal + 1e-9) return toast('So viel Guthaben hast du nicht', 'bad'); if (Object.values(fwAll()).some(w => w.opp === k && ['wait', 'run', 'inv'].includes(w.state))) return toast('Mit diesem Freund läuft schon eine Wette', 'bad');
+    this.disabled = true; const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), day = dayKey(); S.bal = r2(S.bal - st); hdr(true);
+    fwAll()[id] = { id, opp: k, oppD: f.d, st, day, role: 'a', state: 'wait', ts: Date.now() }; save();
+    try { await dmSend(k, `¤FW|${id}|${st}|${day}`); SND.coin(); toast(`🎯 Herausforderung an ${esc(f.d)} geschickt`, 'good'); o.close(); after && after(); }
+    catch (e) { delete fwAll()[id]; S.bal = r2(S.bal + st); save(); hdr(true); this.disabled = false; toast('Nicht geklappt – Einsatz ist zurück', 'bad'); } };
+}
+{ const F0 = PAGES.freunde; PAGES.freunde = el => { F0(el); try { if (!onlineOn()) return; const c = $('.card', el); if (!c) return; c.insertAdjacentHTML('afterend', fwHTML()); const redo = () => curPage === 'freunde' && PAGES.freunde(el);
+  $('#fwNew', el).onclick = e => { e.stopPropagation(); fwNew(redo); };
+  $('#fwL', el).addEventListener('click', async e => { const a = e.target.closest('[data-fwa]'), n = e.target.closest('[data-fwn]'); if (!a && !n) return; e.stopPropagation(); const w = fwAll()[(a || n).dataset.fwa || (a || n).dataset.fwn]; if (!w || w.state !== 'inv') return;
+    if (w.day !== dayKey()) { w.state = 'exp'; save(); return redo(); }
+    if (n) { w.state = 'no'; save(); dmSend(w.opp, `¤FWN|${w.id}`).catch(() => { }); return redo(); }
+    if (w.st > S.bal + 1e-9) return toast(`Du brauchst ${fmt(w.st)} Guthaben`, 'bad');
+    S.bal = r2(S.bal - w.st); hdr(true); w.state = 'run'; w.b0 = S.dy && S.dy.k === w.day ? S.dy.v : 0; save();
+    try { await dmSend(w.opp, `¤FWA|${w.id}`); SND.win(); toast('🎯 Wette angenommen – wer gewinnt heute mehr?', 'good'); } catch (er) { S.bal = r2(S.bal + w.st); w.state = 'inv'; save(); hdr(true); toast('Nicht geklappt', 'bad'); } redo(); }); } catch (e) { } }; }
+
+/* ---------- 🌟 Glücksstunde planen (Admin): Startzeit wählbar ---------- */
+{ const LS0 = lhState; lhState = () => { if (S && S.lhAdm && S.lhAdm.s && S.lhAdm.s > Date.now() && S.lhAdm.u > Date.now()) { const L = { on: false, next: null, plan: S.lhAdm.s }; const d = LS0(); return d.on && !d.adm ? d : L; } return LS0(); }; }
+{ const B0 = lhBanner; lhBanner = () => { const L = lhState(); if (!L.on && L.plan) { const d = new Date(L.plan), td = dayKey(d) === dayKey(); return `<div class="lhb"><span class="e">🌟</span><div>Geplante Glücksstunde: <b>${td ? 'heute' : d.toLocaleDateString('de-DE', { weekday: 'long' })} um ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</b> – dann doppelte Gewinne &amp; XP!</div></div>`; } return B0(); }; }
+async function lhScan2() { // geplante Starts (x = Startzeit) übernehmen
+  if (!S || typeof BCQ === 'undefined') return;
+  for (const g of BCQ.docs || []) { if (g.k !== 'lh' || !(+g.x > 0)) continue; const s0 = +g.x, u = s0 + Math.min(180, +g.amt || 0) * 60000; if (u <= Date.now()) continue;
+    if (LH_OK[g.id] === undefined) LH_OK[g.id] = await giftVerify({ id: g.id, to: g.to, amt: +g.amt, ts: +g.ts, sig: g.sig || '', k: 'lh', x: g.x || '' });
+    if (LH_OK[g.id] && (!S.lhAdm || S.lhAdm.u !== u)) { S.lhAdm = { u, t: +g.ts, s: s0 }; save(); } }
+}
+setInterval(() => { lhScan2().catch(() => { }); }, 30000);
+{ const G0 = giftReceive; giftReceive = (g, all) => { if (g && g.k === 'lh' && +g.x > 0) { const s0 = +g.x, u = s0 + Math.min(180, +g.amt || 0) * 60000; if (u > Date.now()) { S.lhAdm = { u, t: +g.ts, s: s0 }; save(); } return; } return G0(g, all); }; }
+{ const O0 = openLhAdm; openLhAdm = async () => { await O0(); const o = [...$$('.ov')].pop(); if (!o || !$('#lhGo', o)) return;
+  const now = new Date(Date.now() + 36e5); const pad = n => String(n).padStart(2, '0'); const def = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:00`;
+  $('#lhGo', o).insertAdjacentHTML('afterend', `<div class="lbl2" style="margin-top:18px">…oder planen für später</div><input class="inp" id="lhAt" type="datetime-local" value="${def}"><button class="btn dark w" id="lhPlan" style="margin-top:10px">⏰ Glücksstunde planen</button>`);
+  $('#lhPlan', o).onclick = async () => { const m = Math.max(5, Math.min(180, Math.round(+$('#lhM', o).value || 60))), at = new Date($('#lhAt', o).value).getTime();
+    if (!(at > Date.now() + 60000)) return toast('Bitte eine Zeit in der Zukunft wählen', 'bad'); if (at > Date.now() + 14 * 864e5) return toast('Höchstens 14 Tage im Voraus', 'bad');
+    try { await giftSend('*', m, `🌟 Glücksstunde geplant: ${new Date(at).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} für ${m} Min.`, 'lh', String(at)); S.lhAdm = { u: at + m * 60000, t: Date.now(), s: at }; save(); toast('⏰ Glücksstunde geplant!', 'good'); o.close(); }
+    catch (e) { toast('Fehler: ' + (e.message === 'key' ? 'Admin-Schlüssel fehlt' : e.message), 'bad'); } }; }; }
+
+/* ---------- ❄️ Saison-Deko: im Dezember Schnee + Mützen ---------- */
+const xmas = () => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); };
+(function snowStart() {
+  if (!xmas()) return; if (!document.getElementById('snowFx')) { const s = document.createElement('div'); s.id = 'snowFx'; s.innerHTML = Array.from({ length: 26 }, () => `<i style="left:${Math.random() * 100}%;font-size:${8 + Math.random() * 12}px;animation-duration:${9 + Math.random() * 12}s;animation-delay:${-Math.random() * 20}s;--sx:${(Math.random() - .5) * 120}px">❄</i>`).join(''); document.body.appendChild(s); }
+  setInterval(() => { const s = document.getElementById('snowFx'); if (s) s.style.display = (typeof MS !== 'undefined' && MS) || document.querySelector('#rebFx,#rbFx') ? 'none' : ''; }, 1000);
+})();
+{ const O0 = openMachine; openMachine = i => { O0(i); try { if (xmas() && MS) { const c = $('.cab', MS.f); if (c && !$('.xhat', c)) c.insertAdjacentHTML('afterbegin', '<span class="xhat">🎅</span>'); } } catch (e) { } }; }
+{ const H = PAGES.halle; PAGES.halle = el => { H(el); try { if (xmas()) { const h = $('.halle-top h1, .halle-top .t', el); if (h && !/🎄/.test(h.textContent)) h.insertAdjacentHTML('beforeend', ' <span style="font-size:.55em;vertical-align:middle">🎄</span>'); } } catch (e) { } }; }
 </script>
 </body>
 </html>
