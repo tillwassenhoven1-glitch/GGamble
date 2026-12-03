@@ -985,7 +985,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -2460,7 +2460,7 @@ function liveCard(md, m, now) {
   const k = kickoff(md), el = now - k, min = Math.min(90, Math.floor(el / LIVE * 90)), fin = el >= LIVE;
   const g = m.goals.filter(x => fin || x.m <= min), gh = g.filter(x => x.s === 0).length, ga = g.length - gh;
   return `<div class="card match" data-wl="${md}|${matchday(md).indexOf(m)}" style="cursor:pointer"><div class="tm">${teamCell(m.h)}<div><div class="score num">${gh} : ${ga}</div>${fin ? '<div style="text-align:center;color:var(--mut);font-size:13px">Ende</div>' : `<div class="live">${min}'</div>`}</div>${teamCell(m.a, 1)}</div>
-    ${g.length ? `<div style="color:var(--mut);font-size:14px;text-align:center">⚽ ${g.map(x => `${x.m}' ${esc(TEAMS[x.s ? m.a : m.h][0].split(' ').pop())}`).join(' · ')}</div>` : ''}<div style="text-align:center;margin-top:8px"><span class="chip" style="${fin ? '' : 'background:#ff5a5a22;color:#ff8a8a'}">📺 ${fin ? 'Spiel ansehen' : 'Live ansehen'}</span></div></div>`;
+    ${g.length ? `<div style="color:var(--mut);font-size:14px;text-align:center">⚽ ${g.map(x => `${x.m}' ${esc(TEAMS[x.s ? m.a : m.h][0].split(' ').pop())}`).join(' · ')}</div>` : ''}<div style="text-align:center;margin-top:8px"><span class="chip" style="${fin ? '' : 'background:#ff5a5a22;color:#ff8a8a'}">📺 ${fin ? 'Spiel ansehen' : 'Live ansehen'}</span>${(() => { const st = typeof myBetsOn === 'function' ? myBetsOn(md, matchday(md).indexOf(m)).reduce((a, b) => a + b.stake, 0) : 0; return st ? ` <span class="chip gold">🎟️ Du: ${fmt(st)}</span>` : ''; })()}</div></div>`;
 }
 function wLive(b, md, tick) {
   const now = Date.now(), prev = md - 1, prev2 = md - 2, isLive = now - kickoff(prev) < LIVE;
@@ -8889,14 +8889,83 @@ function openLive(md, mi) {
     $('#lvB', o).style.width = (sc.pre ? 0 : sc.fin ? 100 : sc.min / 90 * 100) + '%';
     const evs = m.goals.filter(g => !sc.pre && (sc.fin || g.m <= sc.min));
     $('#lvT', o).innerHTML = (sc.pre ? '<div class="empty">Das Spiel hat noch nicht begonnen</div>' : '') + [...evs].reverse().map(g => `<div class="ev"><b>${g.m}'</b>${crest(g.s ? m.a : m.h, 18)}<span>⚽ Tor für <b style="width:auto;color:#fff">${esc(TEAMS[g.s ? m.a : m.h][0])}</b></span></div>`).join('') + (!sc.pre ? `<div class="ev"><b>0'</b><span>🏁 Anpfiff</span></div>` : '');
-    if (lastN >= 0 && evs.length > lastN && !sc.fin) { const g = evs[evs.length - 1], G = $('#lvG', o); G.textContent = `TOR! ${TEAMS[g.s ? m.a : m.h][4] || ''}`; G.classList.add('on'); bx = g.s ? 4 : 96; by = 50; try { SND.big(); } catch (e) { } FX.burst(40, { cols: [TEAMS[g.s ? m.a : m.h][1], '#fff'] }); setTimeout(() => G.classList.remove('on'), 1800); }
+    if (lastN >= 0 && evs.length > lastN && !sc.fin && !o._own) { const g = evs[evs.length - 1], G = $('#lvG', o); G.textContent = `TOR! ${TEAMS[g.s ? m.a : m.h][4] || ''}`; G.classList.add('on'); bx = g.s ? 4 : 96; by = 50; try { SND.big(); } catch (e) { } FX.burst(40, { cols: [TEAMS[g.s ? m.a : m.h][1], '#fff'] }); setTimeout(() => G.classList.remove('on'), 1800); }
     else if (!sc.pre && !sc.fin) { const next = m.goals.find(g => g.m > sc.min), pull = next && next.m - sc.min < 8 ? (next.s ? -1 : 1) : 0; bx = Math.max(6, Math.min(94, bx + (Math.random() - .5) * 26 + pull * 9)); by = Math.max(10, Math.min(90, by + (Math.random() - .5) * 30)); }
     else if (sc.pre || sc.fin) { bx = 50; by = 50; }
-    lastN = evs.length; const b = $('#lvBall', o); b.style.left = bx + '%'; b.style.top = by + '%';
+    lastN = evs.length; if (!o._own) { const b = $('#lvBall', o); b.style.left = bx + '%'; b.style.top = by + '%'; }
   };
   const iv = setInterval(tick, 900); tick();
 }
 document.addEventListener('click', e => { const t = e.target.closest('[data-wl]'); if (!t || !t.closest('#main')) return; const [md, mi] = t.dataset.wl.split('|').map(Number); if (mi >= 0) { SND.click(); openLive(md, mi); } });
+
+/* ---------- 👥 Spieler (erfunden): Kader pro Verein, Torschützen, Spieler auf dem Feld ---------- */
+const PL_FN = ['Lukas', 'Jonas', 'Leon', 'Finn', 'Noah', 'Elias', 'Paul', 'Ben', 'Felix', 'Luca', 'Mats', 'Timo', 'Kevin', 'Marco', 'Nico', 'Julian', 'Tom', 'Jan', 'Max', 'Erik', 'Mateo', 'Yusuf', 'Kenan', 'Rafael', 'Ilias', 'Hugo', 'Milan', 'Arda', 'Joel', 'Samu'];
+const PL_LN = ['Kowalczyk', 'Brenner', 'Hofstätter', 'Wendland', 'Okafor', 'Lindqvist', 'Demir', 'Vogtmann', 'Rasmussen', 'Kessler', 'Mbatu', 'Feldkamp', 'Novak', 'Albrecht', 'Sanchez', 'Petrović', 'Hagedorn', 'Yilmaz', 'Lemaire', 'Bachmann', 'Jansen', 'Costa', 'Ritter', 'Svensson', 'Krüger', 'Adeyemi', 'Wolters', 'Haas', 'Moreau', 'Szabo', 'Gruber', 'Oduya'];
+const PL_POS = ['TW', 'AB', 'AB', 'AB', 'AB', 'MF', 'MF', 'MF', 'MF', 'ST', 'ST'];
+const SQ_C = {};
+function squad(i) { if (SQ_C[i]) return SQ_C[i]; const r = mulberry(i * 977 + 31), used = new Set();
+  return SQ_C[i] = PL_POS.map((pos, k) => { let n; do { n = PL_FN[Math.floor(r() * PL_FN.length)][0] + '. ' + PL_LN[Math.floor(r() * PL_LN.length)]; } while (used.has(n)); used.add(n); return { n, pos, nr: k === 0 ? 1 : 2 + Math.floor(r() * 30) }; }); }
+function scorer(md, m, g) { const t = g.s ? m.a : m.h, sq = squad(t), r = mulberry(md * 131 + g.m * 7 + g.s * 3 + t); const pool = [9, 10, 9, 10, 9, 10, 5, 6, 7, 8, 1, 2]; return sq[pool[Math.floor(r() * pool.length)]]; }
+const FORM = [[5, 50], [20, 18], [20, 39], [20, 61], [20, 82], [33, 22], [33, 42], [33, 58], [33, 78], [44, 38], [44, 62]]; // Heim-Aufstellung (x in % der Feldbreite)
+const myBetsOn = (md, mi) => (S.bets || []).filter(b => b.md === md && b.sels.some(x => x.mi === mi));
+/* Spiel-Ereignisse (deterministisch pro Spiel): Chancen, Paraden, Ecken, Karten */
+function matchEvents(md, m) {
+  const r = mulberry(md * 4099 + m.h * 61 + m.a * 7), sh = TEAMS[m.h][2], sa = TEAMS[m.a][2], ph = sh / (sh + sa), E = [];
+  for (let min = 1; min <= 90; min++) { const s = r() < ph ? 0 : 1, t = s ? m.a : m.h, o2 = s ? m.h : m.a, sq = squad(t), pl = sq[[9, 10, 5, 6, 7, 8][Math.floor(r() * 6)]];
+    const x = r();
+    if (x < .07) E.push({ m: min, s, k: r() < .5 ? 'chance' : 'save', p: pl, gk: squad(o2)[0] });
+    else if (x < .12) E.push({ m: min, s, k: 'corner', p: pl });
+    else if (x < .145) E.push({ m: min, s, k: 'yellow', p: sq[1 + Math.floor(r() * 8)] });
+    else if (x < .148) E.push({ m: min, s, k: 'red', p: sq[1 + Math.floor(r() * 8)] }); }
+  m.goals.forEach(g => E.push({ m: g.m, s: g.s, k: 'goal', p: scorer(md, m, g) }));
+  E.push({ m: 45, k: 'ht' }, { m: 90, k: 'ft' }); return E.sort((a, b) => a.m - b.m || (a.k === 'goal') - (b.k === 'goal'));
+}
+const EV_TXT = { chance: (e, T) => `💨 Großchance für ${T} – <b>${esc(e.p.n)}</b> knapp vorbei!`, save: (e, T) => `🧤 <b>${esc(e.gk.n)}</b> pariert stark gegen ${esc(e.p.n)}!`, corner: (e, T) => `🚩 Ecke für ${T}`, yellow: (e, T) => `🟨 Gelbe Karte für <b>${esc(e.p.n)}</b> (${T})`, red: (e, T) => `🟥 Rote Karte! <b>${esc(e.p.n)}</b> (${T}) muss runter`, goal: (e, T) => `⚽ <b style="color:#fff">TOOOR! ${esc(e.p.n)}</b> trifft für ${T}!`, ht: () => '⏸️ Halbzeit', ft: () => '🏁 Abpfiff' };
+{ const OL = openLive; openLive = (md, mi) => { OL(md, mi); try {
+  const m = matchday(md)[mi], o = [...$$('.ov')].pop(); if (!o || !m) return; const P = $('#lvP', o); if (!P) return; o._own = true;
+  const EV = matchEvents(md, m), tn = s => esc(TEAMS[s ? m.a : m.h][0]);
+  const col = (t, k) => k === 0 ? '#f3d27a' : TEAMS[t][1], dots = [];
+  [[m.h, 0], [m.a, 1]].forEach(([t, side]) => FORM.forEach((f, k) => { const d = document.createElement('i'); d.style.cssText = `position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:${col(t, k)};border:2px solid ${TEAMS[t][3] || '#fff'};box-shadow:0 1px 3px #0009;transition:left .85s ease-in-out,top .85s ease-in-out;z-index:1`;
+    d.title = squad(t)[k].n; P.appendChild(d); dots.push({ d, bx: side ? 100 - f[0] : f[0], by: f[1], side, k, x: side ? 100 - f[0] : f[0], y: f[1] }); }));
+  P.insertAdjacentHTML('beforeend', `<div id="lvNetL" style="position:absolute;left:0;top:40%;height:20%;width:3%;background:repeating-linear-gradient(0deg,#fff6 0 2px,transparent 2px 5px);transition:transform .2s"></div><div id="lvNetR" style="position:absolute;right:0;top:40%;height:20%;width:3%;background:repeating-linear-gradient(0deg,#fff6 0 2px,transparent 2px 5px);transition:transform .2s"></div><div id="lvTag" style="position:absolute;left:8px;top:6px;font-size:12px;font-weight:800;background:#0008;padding:3px 8px;border-radius:8px;z-index:3"></div>`);
+  // Meine Wetten + Statistik + Ticker
+  const B = myBetsOn(md, mi), sb = $('.lvsb', o);
+  if (B.length && sb) sb.insertAdjacentHTML('afterend', `<div class="card tight" id="lvMy" style="margin:0 0 10px;padding:10px 14px"></div>`);
+  const tk = $('#lvT', o); tk.style.display = 'none';
+  tk.insertAdjacentHTML('afterend', `<div class="card tight" id="lvSt" style="margin:10px 0 0;padding:10px 14px"></div><div class="lvtk" id="lvT2"></div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">👥 Aufstellungen</summary><div class="two" style="gap:10px;margin-top:8px">${[m.h, m.a].map(t => `<div class="card tight list" style="padding:6px 10px"><div style="display:flex;align-items:center;gap:8px;font-weight:800;margin:4px 0 6px">${crest(t, 18)} ${esc(TEAMS[t][0])}</div>${squad(t).map(p => `<div style="font-size:13px;padding:3px 0;display:flex;gap:6px"><b style="width:24px;color:var(--mut)">${p.nr}</b><span style="flex:1">${esc(p.n)}</span><small style="color:var(--mut)">${p.pos}</small></div>`).join('')}</div>`).join('')}</div></details>`);
+  let poss = 0, hold = 9, lastG = -1, lastE = -1, goalT = 0;
+  const statBar = (lbl, a, b, fmtv = v => v) => { const t = a + b || 1; return `<div style="font-size:13px;margin:6px 0 2px;display:flex;justify-content:space-between"><b>${fmtv(a)}</b><span style="color:var(--mut)">${lbl}</span><b>${fmtv(b)}</b></div><div style="display:flex;height:6px;border-radius:6px;overflow:hidden;background:#ffffff12"><i style="width:${a / t * 100}%;background:${TEAMS[m.h][1]}"></i><i style="flex:1"></i><i style="width:${b / t * 100}%;background:${TEAMS[m.a][1]}"></i></div>`; };
+  const step = () => {
+    if (!o.isConnected) return clearInterval(iv); const now = Date.now(), sc = scoreAt(md, m, now), still = sc.pre || sc.fin, cur = sc.pre ? 0 : sc.fin ? 90 : sc.min;
+    const seen = EV.filter(e => !sc.pre && e.m <= cur), goals = seen.filter(e => e.k === 'goal');
+    const ball = $('#lvBall', o), tag = $('#lvTag', o);
+    if (lastG >= 0 && goals.length > lastG && !sc.fin) { const g = goals[goals.length - 1], gx = g.s ? 2 : 98; ball.style.left = gx + '%'; ball.style.top = (46 + Math.random() * 8) + '%'; const N = $(g.s ? '#lvNetL' : '#lvNetR', o); if (N) { N.style.transform = `scaleX(1.8)`; setTimeout(() => N.style.transform = '', 400); }
+      const G = $('#lvG', o); setTimeout(() => { G.innerHTML = `<div style="text-align:center">TOOOR!<div style="font-size:22px">${esc(g.p.n)}</div></div>`; G.classList.add('on'); try { SND.big(); } catch (e) { } FX.burst(70, { cols: [TEAMS[g.s ? m.a : m.h][1], TEAMS[g.s ? m.a : m.h][3] || '#fff'] }); vib([80, 40, 80]); setTimeout(() => G.classList.remove('on'), 2200); }, 500);
+      goalT = now + 2600; poss = 1 - g.s; hold = 5 + Math.floor(Math.random() * 4); }
+    else if (now > goalT) {
+      if (still) { ball.style.left = '50%'; ball.style.top = '50%'; }
+      else { const ne = EV.find(e => e.m > cur && e.m <= cur + 3 && e.k !== 'ht' && e.k !== 'ft'); if (ne && Math.random() < .5) poss = ne.s; else if (Math.random() < .22) poss = 1 - poss;
+        const atk = ne && ne.s === poss && (ne.k === 'goal' || ne.k === 'chance' || ne.k === 'save');
+        const cand = dots.filter(p => p.side === poss && p.k > 0 && (!atk || p.k >= 5)); const p = cand[Math.floor(Math.random() * cand.length)]; hold = p.k;
+        ball.style.left = (p.x + (poss ? -2 : 2)) + '%'; ball.style.top = (p.y + 2) + '%'; tag.textContent = `${TEAMS[poss ? m.a : m.h][4] || ''} · ${squad(poss ? m.a : m.h)[p.k].n}`; } }
+    if (still) tag.textContent = sc.pre ? 'Gleich geht\'s los' : 'Abpfiff';
+    const bx = parseFloat(ball.style.left) || 50, by = parseFloat(ball.style.top) || 50;
+    dots.forEach(p => { const atkSide = p.side === poss, push = still ? 0 : (atkSide ? 10 : -6) * (p.side ? -1 : 1), pull = still ? 0 : (p.k === 0 ? .05 : .28);
+      p.x = Math.max(2, Math.min(98, p.bx + push * (p.k === 0 ? 0 : 1) + (bx - 50) * pull + (still ? 0 : (Math.random() - .5) * 5))); p.y = Math.max(4, Math.min(96, p.by + (by - p.by) * (still ? 0 : p.k === 0 ? .2 : .25) + (still ? 0 : (Math.random() - .5) * 5)));
+      p.d.style.left = p.x + '%'; p.d.style.top = p.y + '%'; });
+    // Statistik
+    const cnt = (k, s) => seen.filter(e => (Array.isArray(k) ? k.includes(e.k) : e.k === k) && e.s === s).length, sh = TEAMS[m.h][2], sa = TEAMS[m.a][2];
+    const bp = still && sc.pre ? 50 : Math.round(Math.max(30, Math.min(70, sh / (sh + sa) * 100 + Math.sin(cur / 7) * 4)));
+    $('#lvSt', o).innerHTML = `<div style="font-weight:800;margin-bottom:2px">📊 Statistik</div>` + statBar('Ballbesitz', bp, 100 - bp, v => v + ' %') + statBar('Schüsse', cnt(['goal', 'chance', 'save'], 0), cnt(['goal', 'chance', 'save'], 1)) + statBar('Aufs Tor', cnt(['goal', 'save'], 0), cnt(['goal', 'save'], 1)) + statBar('Ecken', cnt('corner', 0), cnt('corner', 1)) + statBar('Karten', cnt(['yellow', 'red'], 0), cnt(['yellow', 'red'], 1));
+    if (seen.length !== lastE) { lastE = seen.length; $('#lvT2', o).innerHTML = (sc.pre ? '<div class="empty">Das Spiel hat noch nicht begonnen – gleich ist Anpfiff! ⏳</div>' : '') + [...seen].reverse().map(e => `<div class="ev" style="${e.k === 'goal' ? 'background:#3ddc8414;border-radius:10px' : ''}"><b>${e.m}'</b>${e.s != null ? crest(e.s ? m.a : m.h, 18) : '<span style="width:18px"></span>'}<span>${EV_TXT[e.k](e, tn(e.s))}</span></div>`).join('') + (!sc.pre ? `<div class="ev"><b>0'</b><span style="width:18px"></span><span>🏁 Anpfiff – los geht's!</span></div>` : ''); }
+    lastG = goals.length;
+    const my = $('#lvMy', o); if (my) my.innerHTML = `<div style="font-weight:800;margin-bottom:4px">🎟️ Deine Wetten auf dieses Spiel</div>` + B.map(b => { const sl = b.sels.find(x => x.mi === mi), all = b.sels.every(x => { const s2 = scoreAt(md, matchday(md)[x.mi], now); return selWon({ gh: s2.gh, ga: s2.ga }, x.mk); });
+      const stt = b.st === 'won' ? `<b style="color:#3ddc84">✅ gewonnen ${fmt(b.win)}</b>` : b.st === 'lost' ? '<b style="color:#ff6b6b">❌ verloren</b>' : sc.pre ? '<span style="color:var(--mut)">wartet auf Anpfiff</span>' : `<b style="color:${all ? '#3ddc84' : '#ffb84a'}">${all ? '🟢 würde gewinnen' : '🟠 würde verlieren'}</b>`;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:5px 0;border-top:1px solid var(--line)"><span>${MK[sl.mk]}${b.sels.length > 1 ? ` <small style="color:var(--mut)">(Kombi ×${b.sels.length})</small>` : ''}<br><small style="color:var(--mut)">${fmt(b.stake)} · Quote ${NF2.format(b.odd)} · möglich ${fmt(r2(b.stake * b.odd))}</small></span><span style="text-align:right">${stt}</span></div>`; }).join('');
+  };
+  const iv = setInterval(step, 850); step();
+} catch (e) { console.error(e); } }; }
 </script>
 </body>
 </html>
