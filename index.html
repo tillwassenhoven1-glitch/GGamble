@@ -985,7 +985,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '0.1.5';
+const VERSION = '0.1.6';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -8631,20 +8631,25 @@ const tourMi = () => { const L = MACH.map((m, i) => i).filter(i => !MACH[i].rb);
 const tourM = () => MACH[tourMi()];
 function tourMe() { if (!S.tour || S.tour.k !== weekKey()) S.tour = { k: weekKey(), b: 0 }; return S.tour; }
 { const P0 = payout; payout = (a, game, stake) => { const r = P0(a, game, stake); try { if (S && stake > 0 && a > 0 && game === tourM().n) { const t = tourMe(), x = Math.floor(a / stake * 100) / 100; if (x > t.b) { t.b = x; save(); lbLast = ''; if (x >= 10) whenFree(() => toast(`🏆 Neuer Turnier-Rekord: ${xfN(x)}×!`, 'good', 3500)); } } } catch (e) { } return r; }; }
+const TOUR_PR = [[1, 1, 50000, '🥇 Platz 1'], [2, 2, 30000, '🥈 Platz 2'], [3, 3, 20000, '🥉 Platz 3'], [4, 5, 10000, '🏅 Top 5'], [6, 10, 5000, '🎖️ Top 10']];
+const tourPrize = rank => (TOUR_PR.find(p => rank >= p[0] && rank <= p[1]) || [])[2] || 0;
 async function openTour() {
   const m = tourM(), me = tourMe();
   const o = sheet(`<div class="row sb"><h2>🏆 Wochen-Turnier</h2><button class="x" data-close>${icon('x')}</button></div>
     <p class="hint" style="margin-top:0">Diese Woche zählt nur der Automat <b>${esc(m.n)}</b>${m.lvl ? ` (ab Level ${m.lvl})` : ''}: Wer den <b>höchsten Gewinn-Multiplikator</b> schafft, gewinnt. Endet in <b>${wkLeft()}</b>.</p>
     <div class="card"><div class="row sb"><span>Dein bester Dreh</span><b class="num" style="font-size:24px">${me.b ? xfN(me.b) + '×' : '–'}</b></div>
       <button class="btn gold w" id="toPlay" style="margin-top:10px">🎰 ${esc(m.n)} spielen</button></div>
+    <div class="sec">🎁 Belohnungen</div><div class="card tight list rl">${TOUR_PR.map(p => `<div class="it" style="padding:10px 14px"><span style="flex:1;font-weight:800">${p[3]}</span><b class="num" style="color:#f3d27a">${fmt(p[2])}</b></div>`).join('')}</div>
     <div class="sec">Rangliste</div><div id="toL"><div class="empty">Lade …</div></div>`);
   $('#toPlay', o).onclick = () => { if (m.lvl && S.level < m.lvl) return toast(`🔒 ${m.n} gibt's ab Level ${m.lvl}`, 'bad'); o.close(); setTimeout(() => openMachine(tourMi()), 250); };
   let L = []; try { L = (await snapDocs()).filter(d => d.trk === weekKey() && +d.tr > 0 && d.id !== S.lbId && !(typeof lbhHas === 'function' && lbhHas(d.name))).map(d => ({ n: d.disp || d.name, name: d.name, x: +d.tr })); } catch (e) { }
   if (me.b > 0) L.push({ n: S.disp, name: S.name, x: me.b, me: 1 }); L.sort((a, b) => b.x - a.x);
   if (!o.isConnected) return;
-  $('#toL', o).innerHTML = L.length ? `<div class="card tight list rl">${L.slice(0, 20).map((r, i) => `<div class="it ${r.me ? 'me' : ''}"><span class="rn">${['🥇', '🥈', '🥉'][i] || i + 1}</span><div class="who"><b>${esc(r.n)}</b><small>@${esc(r.name)}</small></div><span class="w num">${xfN(r.x)}×</span></div>`).join('')}</div>
-    ${isAdm() && L[0] ? `<button class="btn gold w" id="toRw" style="margin-top:12px">👑 Preis an den Sieger @${esc(L[0].name)}</button>` : ''}` : '<div class="empty">Noch niemand dabei – sei der Erste! 🎰</div>';
-  const rw = $('#toRw', o); if (rw) rw.onclick = async () => { const a = 50000; if (!await confirmBox(`${fmt(a)} an @${esc(L[0].name)}?`, 'Preis fürs Wochen-Turnier.', 'Schicken')) return; try { await giftSend(L[0].name.toLowerCase(), a, `🏆 Wochen-Turnier gewonnen (${xfN(L[0].x)}×)!`); toast('🏆 Preis geschickt', 'good'); rw.disabled = true; } catch (e) { toast('Fehler: ' + e.message, 'bad'); } };
+  $('#toL', o).innerHTML = L.length ? `<div class="card tight list rl">${L.slice(0, 20).map((r, i) => `<div class="it ${r.me ? 'me' : ''}"><span class="rn">${['🥇', '🥈', '🥉'][i] || i + 1}</span><div class="who"><b>${esc(r.n)}</b><small>@${esc(r.name)}</small></div><span class="w num">${xfN(r.x)}×${tourPrize(i + 1) ? `<small style="display:block;color:#f3d27a;font-size:12px">${fmt(tourPrize(i + 1))}</small>` : ''}</span></div>`).join('')}</div>
+    ${isAdm() && L[0] ? `<button class="btn gold w" id="toRw" style="margin-top:12px">👑 Preise an die Top ${Math.min(10, L.length)} verteilen</button>` : ''}` : '<div class="empty">Noch niemand dabei – sei der Erste! 🎰</div>';
+  const rw = $('#toRw', o); if (rw) rw.onclick = async () => { const W = L.slice(0, 10), sum = W.reduce((a, r, i) => a + tourPrize(i + 1), 0);
+    if (!await confirmBox(`Preise an die Top ${W.length} verteilen?`, W.map((r, i) => `${i + 1}. @${esc(r.name)} → ${fmt(tourPrize(i + 1))}`).join('<br>') + `<br><b>Zusammen ${fmt(sum)}</b>`, 'Verteilen')) return;
+    rw.disabled = true; let n = 0; for (let i = 0; i < W.length; i++) { try { await giftSend(W[i].name.toLowerCase(), tourPrize(i + 1), `🏆 Wochen-Turnier: Platz ${i + 1} (${xfN(W[i].x)}×)!`); n++; } catch (e) { } } toast(`🏆 ${n} Preise verschickt`, 'good'); };
 }
 
 /* ---------- 🏠 Spielhalle: Glücksrad + Turnier ---------- */
