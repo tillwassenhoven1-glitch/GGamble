@@ -2380,7 +2380,7 @@ function settleBets() {
   if (ch) { checkAch(); save(); }
 }
 let SLIP = {}; let slipStake = 10; let wTab = 0;
-const mdLimit = () => Math.floor(maxStake() * 10); // 🎯 Höchstens so viel pro Spieltag (alle Wetten zusammen)
+const mdLimit = () => Math.floor(maxStake() * 50); // 🎯 Höchstens so viel pro Spieltag (alle Wetten zusammen)
 const mdUsed = md => r2(S.bets.filter(b => b.md === md).reduce((a, b) => a + b.stake, 0));
 function renderWetten(el) {
   settleBets();
