@@ -985,7 +985,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '0.1.6';
+const VERSION = '0.1.7';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -2371,7 +2371,7 @@ function settleBets() {
     const ms = matchday(b.md); const ok = b.sels.every(s => selWon(ms[s.mi], s.mk));
     b.st = ok ? 'won' : 'lost'; ch = true;
     if (ok) {
-      const w = r2(b.stake * b.odd); b.win = w; payout(w, 'Sportwetten', b.stake); S.st.betWins++;
+      const w = r2(b.stake * b.odd); b.win = w; payout(w, 'Sportwetten', b.stake); S.st.betWins++; S.st.betWon = r2((S.st.betWon || 0) + w);
       if (b.sels.length >= 3) S.st.combiWin++;
       setTimeout(() => { toast(`Wette gewonnen: ${fmt(w)} ⚽`, 'good'); celebrate(w, b.odd); }, 400);
     }
@@ -2380,6 +2380,8 @@ function settleBets() {
   if (ch) { checkAch(); save(); }
 }
 let SLIP = {}; let slipStake = 10; let wTab = 0;
+const mdLimit = () => Math.floor(maxStake() * 10); // 🎯 Höchstens so viel pro Spieltag (alle Wetten zusammen)
+const mdUsed = md => r2(S.bets.filter(b => b.md === md).reduce((a, b) => a + b.stake, 0));
 function renderWetten(el) {
   settleBets();
   const md = curMd();
@@ -2431,19 +2433,22 @@ function slipUI(el, md) {
     <input class="inp num" id="wSt" type="number" inputmode="decimal" min="0.1" step="0.1" value="${slipStake}">
     <div class="qch">${[5, 20, 100, 500].map(v => `<button data-v="${v}">${v} €</button>`).join('')}</div>
     <div class="row sb" style="margin:14px 0"><span>Möglicher Gewinn</span><b class="num goldc" id="wPot" style="font-size:22px">${fmt(slipStake * odd)}</b></div>
+    <p class="hint" style="margin:-6px 0 12px">Spieltag-Limit: noch <b>${fmt(Math.max(0, mdLimit() - mdUsed(md)))}</b> von ${fmt(mdLimit())} frei · gleiche Wette nochmal = Einsatz erhöhen</p>
     <button class="btn white w" id="wGo">Wette platzieren</button>`;
   const inp = $('#wSt', el), upd = () => { slipStake = Math.max(0, +inp.value || 0); $('#wPot', el).textContent = fmt(slipStake * odd); };
   inp.oninput = upd;
   $('.qch', el).onclick = e => { const b = e.target.closest('[data-v]'); if (b) { inp.value = b.dataset.v; upd(); } };
   $('#wGo', el).onclick = () => {
     const st = r2(slipStake); if (st < .1) { toast('Mindesteinsatz 0,10 €', 'bad'); return; }
-    const mxw = Math.floor(maxStake() * 5); if (st > mxw) { toast(`Höchsteinsatz auf deinem Level: ${fmt(mxw)}`, 'bad'); return; }
+    const lim = mdLimit(), used = mdUsed(md), free = r2(lim - used); if (st > free + 1e-9) { toast(free > 0 ? `Auf Spieltag ${md} kannst du noch höchstens ${fmt(free)} setzen (Limit ${fmt(lim)} pro Spieltag)` : `Spieltag-Limit von ${fmt(lim)} erreicht – nächster Spieltag!`, 'bad', 4000); return; }
     if (!needTime()) return;
     if (Date.now() >= kickoff(md)) { toast('Anstoß ist schon – nächster Spieltag!', 'bad'); return; }
     if (!bet(st, 'Sportwetten')) return;
-    S.bets.push({ id: Date.now(), md, sels, stake: st, odd, st: 'open' }); S.st.bets++; taskProg('bets', 1);
+    S.st.betSt = r2((S.st.betSt || 0) + st);
+    const sig = sels.map(x => x.mi + x.mk).sort().join(','), same = S.bets.find(x => x.st === 'open' && x.md === md && x.sels.map(y => y.mi + y.mk).sort().join(',') === sig);
+    if (same) { same.stake = r2(same.stake + st); toast(`⬆️ Wette aufgestockt: jetzt ${fmt(same.stake)} @ ${NF2.format(odd)}`, 'good'); } // gleiche Wette → Einsatz erhöhen statt neue Wette
+    else { S.bets.push({ id: Date.now(), md, sels, stake: st, odd, st: 'open' }); S.st.bets++; taskProg('bets', 1); toast(`Wette platziert: ${fmt(st)} @ ${NF2.format(odd)} ✅`, 'good'); }
     SLIP = {}; save(); SND.coin(); FX.burst(25, { cols: ['#fff', '#f5cf5a'] });
-    toast(`Wette platziert: ${fmt(st)} @ ${NF2.format(odd)} ✅`, 'good');
     renderWetten($('#main .page') || $('#main'));
   };
 }
@@ -2465,9 +2470,20 @@ function scoreAt(md, m, now) {
   const g = m.goals.filter(x => fin || x.m <= min), gh = g.filter(x => x.s === 0).length;
   return { pre: el < 0, fin, min, gh, ga: g.length - gh, el };
 }
+function wStats() {
+  const now = Date.now(), O = S.bets.filter(x => x.st === 'open');
+  let liveWin = 0, liveN = 0; O.forEach(x => { const ms = matchday(x.md), st0 = scoreAt(x.md, ms[0], now); if (st0.pre) return; liveN++; if (x.sels.every(sl => { const sc = scoreAt(x.md, ms[sl.mi], now); return selWon({ gh: sc.gh, ga: sc.ga }, sl.mk); })) liveWin += x.stake * x.odd; });
+  const set = r2(O.reduce((a, x) => a + x.stake, 0)), pot = r2(O.reduce((a, x) => a + x.stake * x.odd, 0));
+  const tot = S.st.betSt || 0, won = S.st.betWon || 0, n = S.st.bets || 0, w = S.st.betWins || 0, done = Math.max(0, r2(tot - set)); // Bilanz nur aus abgeschlossenen Wetten
+  const box = (t, v, c = '', p) => `<div class="stat"><small>${t}</small><b class="num ${c}" style="font-size:22px">${v}</b>${p != null && isFinite(p) ? `<small class="num" style="display:block;font-weight:800;color:${p >= 0 ? '#3ddc84' : '#ff6b6b'}">${p >= 0 ? '+' : ''}${NF0.format(p)} %</small>` : ''}</div>`;
+  const pct = (a, b) => b > 0 ? (a - b) / b * 100 : null;
+  return `<div class="card"><h3 style="font-size:22px;margin:0 0 10px">📊 Jetzt gerade</h3><div class="two" style="gap:10px">${box('💸 Gesetzt (offen)', fmt(set))}${box('💰 Möglicher Gewinn', fmt(pot), 'goldc', pct(pot, set))}${box(`🔴 Live würde gewinnen${liveN ? ` (${liveN} live)` : ''}`, fmt(r2(liveWin)), liveWin > 0 ? 'pos' : '', liveN ? pct(liveWin, r2(O.filter(x => !scoreAt(x.md, matchday(x.md)[0], now).pre).reduce((a, x) => a + x.stake, 0))) : null)}${box('🎟️ Offene Wetten', NF0.format(O.length))}</div></div>
+    <div class="card"><h3 style="font-size:22px;margin:0 0 10px">📈 Insgesamt</h3><div class="two" style="gap:10px">${box('Wetten', NF0.format(n))}${box('Gewonnen', `${NF0.format(w)} (${n ? Math.round(w / n * 100) : 0} %)`)}${box('Eingesetzt', fmt(tot))}${box('Ausgezahlt', fmt(won), '', pct(won, done))}</div>
+    <div class="row sb" style="margin-top:10px"><span>Bilanz <small style="color:var(--mut)">(abgeschlossene Wetten)</small></span><b class="num ${won - done >= 0 ? 'pos' : 'neg'}" style="font-size:24px">${fmt(r2(won - done), { sign: true })}${done > 0 ? ` <small>(${won - done >= 0 ? '+' : ''}${NF0.format((won - done) / done * 100)} %)</small>` : ''}</b></div>${!S.st.betSt && n ? '<p class="hint" style="margin:6px 0 0">Eingesetzt & ausgezahlt werden ab Version 0.1.7 gezählt.</p>' : ''}</div>`;
+}
 function wMine(b) {
   const L = [...S.bets].reverse(), now = Date.now();
-  b.innerHTML = L.length ? L.map(x => {
+  b.innerHTML = wStats() + (L.length ? L.map(x => {
     const ms = matchday(x.md), st0 = scoreAt(x.md, ms[0], now), live = !st0.pre && !st0.fin;
     let allOk = true;
     const rows = x.sels.map(s => {
@@ -2481,9 +2497,9 @@ function wMine(b) {
     const chip = x.st === 'won' ? `<span class="chip gold">Gewonnen ${fmt(x.win)}</span>` : x.st === 'lost' ? '<span class="chip red">Verloren</span>'
       : live ? `<span class="chip" style="background:#ff5a5a22;color:#ff7a7a;white-space:nowrap">🔴 LIVE · ${allOk ? 'vorn' : 'hinten'}</span>` : '<span class="chip">Offen</span>';
     return `<div class="card"><div class="row sb"><b>Spieltag ${x.md}${x.sels.length > 1 ? ' · Kombi' : ''}</b>${chip}</div>${rows}
-      <div class="row sb" style="margin-top:10px;color:var(--mut)"><span>Einsatz ${fmt(x.stake)}</span><span>Quote ${NF2.format(x.odd)}${x.st === 'open' ? ` · möglich ${fmt(r2(x.stake * x.odd))}` : ''}</span></div>
+      <div class="row sb" style="margin-top:10px;color:var(--mut)"><span>Einsatz ${fmt(x.stake)}</span><span>Quote ${NF2.format(x.odd)}${x.st === 'open' ? ` · möglich ${fmt(r2(x.stake * x.odd))} <b style="color:#3ddc84">(+${NF0.format((x.odd - 1) * 100)} %)</b>` : ''}</span></div>
       ${live ? `<div style="font-size:12px;color:var(--mut);margin-top:6px">🟢 = würde gerade gewinnen · 🟠 = würde gerade verlieren</div>` : ''}</div>`;
-  }).join('') : '<div class="empty">Noch keine Wetten.</div>';
+  }).join('') : '<div class="empty">Noch keine Wetten.</div>');
 }
 
 </script>
