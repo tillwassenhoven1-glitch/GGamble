@@ -4083,8 +4083,8 @@ const BP_R = [
   ['m', 7.45], ['m', 7.65], ['m', 7.8], ['e', 10], ['p', 6], ['m', 8.35], ['m', 8.55], ['e', 10], ['m', 8.9], ['ft', 'feuer|legende'],
 ];
 /* 👑 Pro-Pass: für Spielgeld kaufen → zweite, stärkere Belohnungs-Reihe (gilt für die laufende Saison) */
-const BP_P = BP_R.map(([t, v], i) => i === 14 ? ['t', 'pro'] : i === 29 ? ['f', 'pro'] : i === 49 ? ['ft', 'pro|proleg'] : t === 'm' ? ['m', Math.round(v * 1.6 * 100) / 100] : t === 'e' ? ['e', v * 2] : t === 'p' ? ['p', v >= 4 ? 6 : 4] : ['p', 6]);
-const bpProPrice = () => r2(Math.max(5000, Math.round(base() * 60 / 100) * 100));
+const BP_P = BP_R.map(([t, v], i) => i === 14 ? ['t', 'pro'] : i === 29 ? ['f', 'pro'] : i === 49 ? ['ft', 'pro|proleg'] : t === 'm' ? ['m', Math.round(v * .6 * 100) / 100] : t === 'e' ? ['e', Math.max(1, Math.round(v / 2))] : t === 'p' ? ['p', 2] : ['m', 1]); // bewusst schwächer als die Gratis-Reihe – ein kleiner Bonus obendrauf
+const bpProPrice = () => r2(Math.max(3000, Math.round(base() * 30 / 100) * 100));
 const bpLv = () => Math.min(BP_N, Math.floor((S.bp ? S.bp.pts : 0) / BP_PER));
 const bpOpen = () => { let n = 0; for (let i = 0; i < bpLv(); i++) { if (!S.bp.got.includes(i)) n++; if (S.bp.pro && !(S.bp.gotP || []).includes(i)) n++; } return n; };
 function bpAdd(n) {
@@ -4139,7 +4139,7 @@ function renderPass(el) {
       <p class="hint">${lv >= BP_N ? 'Alles geschafft – stark! 🔥' : `Noch ${Math.ceil(BP_PER - inLv)} Punkte bis Stufe ${lv + 1}`}</p>
       ${open ? `<button class="btn gold w" id="bpAll">Alle ${open} Belohnungen abholen</button>` : ''}</div>
     <div class="card bpprocard ${pro ? 'on' : ''}">${pro ? `<div class="row sb"><b style="font-size:22px">👑 Pro-Pass aktiv</b><span class="chip">diese Saison</span></div><p class="hint" style="margin:6px 0 0">Du bekommst bei jeder Stufe die zweite, stärkere Belohnung – auch rückwirkend für alle Stufen, die du schon hast.</p>`
-      : `<b style="font-size:22px">👑 Pro-Pass</b><p class="hint" style="margin:6px 0 10px">Zweite Belohnungs-Reihe: <b>+60 % Geld</b>, doppelte Energie, stärkere Glückstränke, exklusiver <b>Pro-Rahmen</b> & Titel <b>„Pro-Legende“</b>. Gilt für diese Saison – auch rückwirkend.</p><button class="btn pro w" id="bpBuy">👑 Pro-Pass kaufen · ${fmt(bpProPrice())}</button>`}</div>
+      : `<b style="font-size:22px">👑 Pro-Pass</b><p class="hint" style="margin:6px 0 10px">Zweite Belohnungs-Reihe als kleiner Bonus: etwas Extra-Geld, Energie & Glückstränke – plus exklusiver <b>Pro-Rahmen</b> & Titel <b>„Pro-Legende“</b>. Gilt für diese Saison – auch rückwirkend.</p><button class="btn pro w" id="bpBuy">👑 Pro-Pass kaufen · ${fmt(bpProPrice())}</button>`}</div>
     <div class="bpwrap"><div class="bplab"><span>Gratis</span><span class="p">👑 Pro</span></div>
       <div class="bph" id="bpH">${BP_R.map((r, i) => `<div class="bpc ${i === lv ? 'cur' : ''}"><div class="bpn2 ${i < lv ? 'ok' : ''}">${i + 1}</div>${cell(r, i, false)}${cell(BP_P[i], i, true)}</div>`).join('')}</div></div>
     <p class="hint">← Wischen zum Blättern · Jeden Monat startet eine neue Saison. Rahmen und Titel bleiben für immer.</p>
@@ -8784,6 +8784,22 @@ const xmas = () => { const d = new Date(); return d.getMonth() === 11 || (d.getM
 })();
 { const O0 = openMachine; openMachine = i => { O0(i); try { if (xmas() && MS) { const c = $('.cab', MS.f); if (c && !$('.xhat', c)) c.insertAdjacentHTML('afterbegin', '<span class="xhat">🎅</span>'); } } catch (e) { } }; }
 { const H = PAGES.halle; PAGES.halle = el => { H(el); try { if (xmas()) { const h = $('.halle-top h1, .halle-top .t', el); if (h && !/🎄/.test(h.textContent)) h.insertAdjacentHTML('beforeend', ' <span style="font-size:.55em;vertical-align:middle">🎄</span>'); } } catch (e) { } }; }
+
+/* ---------- 📊 Minispiele: „±X € hier“ wie an den Automaten ---------- */
+const MG = { p: null, v: 0 };
+function mgDraw() {
+  const main = document.getElementById('main'); if (!main || MG.p !== curPage) return;
+  let e = document.getElementById('mgHere');
+  if (!e) { const a = main.querySelector('.sub') || main.querySelector('h1'); if (!a) return; a.insertAdjacentHTML('afterend', '<div id="mgHere" class="num"></div>'); e = document.getElementById('mgHere'); }
+  const v = r2(MG.v), z = Math.abs(v) < .005;
+  e.textContent = (z ? '±' + fmt(0) : fmt(v, { sign: true })) + ' hier';
+  e.style.cssText = `display:inline-block;white-space:nowrap;margin:0 0 10px;padding:5px 14px;border-radius:999px;font-weight:800;font-size:16px;color:${z ? '#cfcfd4' : v > 0 ? '#3ddc84' : '#ff5a5a'};background:${z ? '#ffffff12' : v > 0 ? '#3ddc8422' : '#ff5a5a22'};border:1px solid ${z ? '#ffffff22' : v > 0 ? '#3ddc8455' : '#ff5a5a55'}`;
+}
+const mgOn = () => !(typeof MS !== 'undefined' && MS) && !['halle', 'rang', 'freunde', 'clan', 'profil', 'pass', 'spiele', 'haendler', 'lux', 'imperium', 'woche'].includes(curPage);
+const mgSync = () => { if (MG.p !== curPage) { MG.p = curPage; MG.v = 0; } };
+{ const B0 = bet; bet = (a, ...r) => { const ok = B0(a, ...r); try { if (ok && mgOn()) { mgSync(); MG.v -= +a || 0; mgDraw(); } } catch (e) { } return ok; }; }
+{ const P0 = payout; payout = (a, ...r) => { const got = P0(a, ...r); try { if (mgOn()) { mgSync(); MG.v += +(got ?? a) || 0; mgDraw(); } } catch (e) { } return got; }; }
+setInterval(() => { try { if (MG.p && MG.p !== curPage) { MG.p = null; MG.v = 0; } else if (MG.p) mgDraw(); } catch (e) { } }, 500);
 </script>
 </body>
 </html>
