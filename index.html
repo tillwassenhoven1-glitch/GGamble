@@ -2464,7 +2464,9 @@ function liveCard(md, m, now) {
 }
 function wLive(b, md, tick) {
   const now = Date.now(), prev = md - 1, prev2 = md - 2, isLive = now - kickoff(prev) < LIVE;
-  b.innerHTML = `<div class="sec" style="margin-top:6px">Spieltag ${prev} ${isLive ? '<small class="live">LIVE</small>' : '<small>Endstand</small>'}</div>
+  const nxt = Math.max(0, Math.ceil((kickoff(md) - now) / 1000)), lv = Math.max(0, Math.ceil((kickoff(prev) + LIVE - now) / 1000));
+  b.innerHTML = `<div class="card row sb" style="${isLive ? 'border-color:#ff5a5a66;background:linear-gradient(135deg,#2a0d10,#160809)' : ''}"><span class="row" style="gap:10px;color:#b0b0b6;font-size:18px">${isLive ? '🔴 <b style="color:#ff8a8a">Live · noch</b>' : `${icon('clock')} Nächster Anpfiff`}</span><b class="num" style="font-size:30px;white-space:nowrap">${isLive ? `0:${String(lv).padStart(2, '0')}` : `${Math.floor(nxt / 60)}:${String(nxt % 60).padStart(2, '0')}`}</b></div>
+    <div class="sec" style="margin-top:6px">Spieltag ${prev} ${isLive ? '<small class="live">LIVE</small>' : '<small>Endstand</small>'}</div>
     ${matchday(prev).map(m => liveCard(prev, m, now)).join('')}
     <div class="sec">Spieltag ${prev2} <small>Endstand</small></div>${matchday(prev2).map(m => liveCard(prev2, m, now)).join('')}`;
 }
