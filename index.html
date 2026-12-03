@@ -3124,7 +3124,8 @@ const ME_O = () => ({ k: S.lbId, me: true });
 const BADGES = { 9: ['👑', 'Besitzer', '#ffd84d'], 8: ['⚜️', 'Server Operator', '#ffc93c'], 2: ['🛡️', 'Admin', '#ff5a5a'], 3: ['🔨', 'Moderator', '#ffb84a'], 4: ['💎', 'VIP', '#b06aff'], 5: ['🎥', 'Creator', '#ff7ad9'], 6: ['🐞', 'Beta-Tester', '#5ad86a'], 1: ['🧪', 'Test-Account', '#4ab0ff'] };
 const badgeOf = r => { if (!r || typeof LBH === 'undefined' || !LBH.bdg) return 0; const n = String(r.me ? S && S.name : r.name || '').toLowerCase(); return LBH.bdg[n] || 0; };
 const badgeTag = r => { const b = BADGES[badgeOf(r)]; if (!b || (badgeOf(r) === 9 && ownOn(r))) return ''; if (badgeOf(r) === 8) return ` <span class="owner sop">${b[0]} ${b[1]}</span>`; return ` <span class="owner${badgeOf(r) === 2 || badgeOf(r) === 3 ? ' lite' : ''}" style="background:${b[2]}22;color:${b[2]};border-color:${b[2]}66">${b[0]} ${b[1]}</span>`; };
-const onDot = r => { const on = r.me || Date.now() - (+r.ts || 0) < 10 * 60000; return `<i class="ondot ${on ? 'on' : ''}" title="${on ? 'online' : 'offline'}"></i>`; }; // 🟢 online · 🔴 offline (über „zuletzt aktiv“ – kostet keine Lesevorgänge)
+let ONLN = null; // 🟢 echte Online-Liste (gleiche Quelle wie der Online-Zähler)
+const onDot = r => { const on = r.me || (ONLN && Date.now() - ONLN.t < 300000 ? ONLN.ids.has(r.k) || ONLN.nm.has(String(r.name || '').toLowerCase()) : Date.now() - (+r.ts || 0) < 10 * 60000); return `<i class="ondot ${on ? 'on' : ''}" title="${on ? 'online' : 'offline'}"></i>`; }; // 🟢 online · 🔴 offline (über „zuletzt aktiv“ – kostet keine Lesevorgänge)
 const rkA = r => { try { const c = ownOn(r) ? '#ff4b3e' : (BADGES[badgeOf(r)] || [])[2]; return c ? ` rkrow" style="--rc:${c}` : ''; } catch (e) { return ''; } }; // 🎨 Zeile in Rang-Farbe
 const ownerTag = r => (ownOn(r) ? '<span class="owner">👑 Besitzer</span>' : '') + badgeTag(r) + (typeof rebTag === 'function' ? rebTag(r) : '') + (typeof banTag === 'function' ? banTag(r) : '');
 const nameCls = r => (typeof banOf === 'function' && r && !r.me && banOf(r.name) ? 'bannm ' : '') + (ownOn(r) ? 'ownername' : badgeOf(r) === 8 ? 'sopname' : badgeOf(r) === 2 ? 'admname' : badgeOf(r) === 3 ? 'modname' : (typeof LUX_T !== 'undefined' && LUX_T.includes(r && r.tit) ? 'luxname' : ''));
@@ -3916,7 +3917,16 @@ function codeHash(doc) {
 }
 // erst berechnen, wenn die ganze Seite geladen ist – sonst fehlen spätere <script>-Blöcke und die Seite lädt ständig neu
 let MY_HASH = null;
-function checkUpdate() {
+let MY_ETAG = null, UPD_FULL = 0;
+function checkUpdate() { // ⚡ erst nur kurz nachfragen (HEAD, ~0 KB), ob sich die Datei geändert hat – die ganze Seite (900 KB) nur dann laden
+  if (!/^https?:/.test(location.protocol) || document.readyState === 'loading') return;
+  fetch(location.pathname + '?h=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(r => {
+    const e = r.headers.get('etag') || r.headers.get('last-modified');
+    if (!e) { if (Date.now() - UPD_FULL > 180000) { UPD_FULL = Date.now(); checkUpdate0(); } return; }
+    if (!MY_ETAG) { MY_ETAG = e; return; } if (e !== MY_ETAG) checkUpdate0();
+  }).catch(() => { });
+}
+function checkUpdate0() {
   if (!/^https?:/.test(location.protocol) || document.readyState === 'loading') return;
   if (!MY_HASH) MY_HASH = codeHash(document);
   // nicht mitten in Freispielen, Duellen, Treff-Räumen oder einer Crash-Runde neu laden – außer bei einem Pflicht-Update
@@ -8732,7 +8742,7 @@ async function openKasse() {
     try { await dmSend(to.toLowerCase(), `¤PAY|${a}|${a}`); SND.win(); toast(`💸 ${fmt(a)} aus der Clan-Kasse an @${esc(to)}`, 'good'); o.close(); } catch (e) { S.clKasse = r2(S.clKasse + a); save(); outB.disabled = false; toast('Nicht geklappt', 'bad'); } };
 }
 { const RC = renderClan; renderClan = async (el, ...a) => { const r = await RC(el, ...a); try { if (S.clan) { const lv = $('#clLeave', el); if (lv && !$('#ckBtn', el)) { lv.insertAdjacentHTML('beforebegin', `<button class="btn gold w" id="ckBtn" style="margin-top:10px">💰 Clan-Kasse</button>`); $('#ckBtn', el).onclick = openKasse; } } } catch (e) { } return r; }; PAGES.clan = renderClan; }
-setInterval(() => { try { const el = document.querySelector('#clLeave'); if (el && S && S.clan && !document.getElementById('ckBtn')) { el.insertAdjacentHTML('beforebegin', `<button class="btn gold w" id="ckBtn" style="margin-top:10px">💰 Clan-Kasse</button>`); document.getElementById('ckBtn').onclick = openKasse; } } catch (e) { } }, 700);
+setInterval(() => { try { if (curPage !== 'clan') return; const el = document.querySelector('#clLeave'); if (el && S && S.clan && !document.getElementById('ckBtn')) { el.insertAdjacentHTML('beforebegin', `<button class="btn gold w" id="ckBtn" style="margin-top:10px">💰 Clan-Kasse</button>`); document.getElementById('ckBtn').onclick = openKasse; } } catch (e) { } }, 1500);
 
 /* ---------- 🎯 Freunde-Wette: Wer gewinnt heute mehr? Gewinner bekommt den Topf minus 10 % Steuer ---------- */
 const FW_TAX = .1, FW_RE = /^¤FW(A|N|R)?\|/;
@@ -9101,6 +9111,16 @@ async function tourTab(el) {
     <button class="btn gold w" id="tTabPlay" style="margin-top:12px">🎰 ${esc(m.n)} spielen</button>`;
   $('#tTabPlay', el).onclick = () => { if (isLockedM(m)) return toast(`🔒 Ab Level ${m.lvl}`, 'bad'); openMachine(tourMi()); };
 }
+
+async function onlList(force) {
+  if (!force && ONLN && Date.now() - ONLN.t < 120000) return ONLN;
+  const d = await fsQuery0({ from: [{ collectionId: 'online' }], where: { fieldFilter: { field: { fieldPath: 'ts' }, op: 'GREATER_THAN', value: fint(Date.now() - 300000) } }, limit: 150 });
+  ONLN = { t: Date.now(), ids: new Set(d.map(x => x.id)), nm: new Set(d.map(x => String(x.n || '').toLowerCase())), n: d.length };
+  ONL.list = d.map(x => x.n || '?'); ONL.n = Math.max(1, d.length); ONL.ok = true; onlDraw(); return ONLN;
+}
+{ const R0 = renderRang2; renderRang2 = async (el, ...a) => { const stale = !ONLN || Date.now() - ONLN.t > 120000; const r = await R0(el, ...a);
+  if (stale && onlineOn()) onlList().then(() => { if (curPage === 'rang' && el.isConnected) R0(el, ...a).then(() => { if (RG_TABS[rgTab] && RG_TABS[rgTab][1] === 'tr') tourTab(el); }); }).catch(() => { }); return r; }; PAGES.rang = renderRang2; }
+{ const S0 = onlShow; onlShow = async () => { try { await onlList(true); } catch (e) { } return S0(); }; }
 </script>
 </body>
 </html>
