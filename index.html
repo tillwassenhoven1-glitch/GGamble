@@ -4605,7 +4605,7 @@ function rgMe() {
   wkAdd(0);
   return { k: S.lbId, me: true, name: S.name, disp: S.disp, photo: S.photo, color: S.color, frm: S.frm, tit: S.tit, clan: S.clan ? S.clan.tag : '', bal: S.bal, lvl: S.level, ts: Date.now(),
     big: S.st.biggest, net: S.st.net, bxp: S.bx.pnl, wag: S.st.wagered, since: S.created, best: S.st.bestGame, ach: Object.keys(S.ach).length,
-    dy: perVal({ since: S.created, bal: S.bal }, 'dy', S.dy.v), wk: perVal({ since: S.created, bal: S.bal }, 'wk', S.wk.v), mo: perVal({ since: S.created, bal: S.bal }, 'mo', S.mo.v), pt: S.st.play || 0, reb: S.reb || 0, tr: (S.tour && S.tour.k === weekKey() && S.tour.b > 0) ? S.tour.b : undefined };
+    dy: perVal({ since: S.created, bal: S.bal }, 'dy', S.dy.v), wk: perVal({ since: S.created, bal: S.bal }, 'wk', S.wk.v), mo: perVal({ since: S.created, bal: S.bal }, 'mo', S.mo.v), pt: S.st.play || 0, reb: S.reb || 0, tr: typeof tourMe === 'function' ? tourMe().b || 0 : 0 };
 }
 async function renderRang2(el) {
   el.innerHTML = `<h1 class="t">Bestenliste</h1><p class="sub">${onlineOn() ? 'Alle echten Spieler online' : 'Konten auf diesem Gerät'} <button class="onl hidden" id="onlR" style="margin-left:6px"></button></p>
@@ -4628,7 +4628,7 @@ async function renderRang2(el) {
   const body = $('#rgBody', el); if (!body) return;
   const key = RG_TABS[rgTab][1], isBal = key === 'bal';
   const val = r => isBal ? r.bal : r[key];
-  const rows = all.filter(r => val(r) !== null && val(r) !== undefined && ((key !== 'reb' && key !== 'tr') || val(r) > 0)).sort((a, b) => val(b) - val(a) || (key === 'reb' ? (b.lvl || 0) - (a.lvl || 0) : 0));
+  const rows = all.filter(r => val(r) !== null && val(r) !== undefined && (key !== 'reb' || val(r) > 0) && (key !== 'tr' || val(r) > 0 || r.me)).sort((a, b) => val(b) - val(a) || (key === 'reb' ? (b.lvl || 0) - (a.lvl || 0) : 0));
   const meI = rows.findIndex(r => r.me), N = rows.length, me = rgMe();
   const isPt = key === 'pt' || key === 'reb' || key === 'tr';
   const money = v => key === 'tr' ? `${xfN(v)}×` : key === 'reb' ? `🔥 ${NF0.format(v)}×` : isPt ? fmtDur(v) : isBal ? fmt(v) : fmt(v, { sign: true });
@@ -5987,6 +5987,7 @@ function rbHelp(m) {
   .dmlog .bub small{display:block;font-size:12px;opacity:.6;margin-top:3px;text-align:right}`; document.head.appendChild(c); })();
 /* 🏆 Wer hat am meisten in den Regenbogen-Rausch gesteckt? – neben dem Automaten (Tablet) bzw. darunter (Handy) */
 (function () { const c = document.createElement('style'); c.dataset.dyn = 1; c.textContent = `.rblb{max-width:560px;margin:18px auto 0;padding:16px 16px 10px;border-radius:26px;background:linear-gradient(180deg,rgba(40,14,60,.92),rgba(20,8,34,.92));border:1px solid #ff7ad955;box-shadow:0 0 40px rgba(255,90,200,.15)}
+  .tourlb{background:linear-gradient(180deg,rgba(10,30,56,.94),rgba(8,16,30,.94))!important;border-color:#4ab0ff55!important;box-shadow:0 0 40px rgba(74,176,255,.15)!important}.tourlb h3{background:linear-gradient(90deg,#ffe14a,#4ab0ff)!important;-webkit-background-clip:text!important;background-clip:text!important}
   .rblb h3{margin:0 0 4px;font-size:21px;background:linear-gradient(90deg,#ff5a5a,#ffb84a,#ffe14a,#5ad86a,#4ab0ff,#b06aff);-webkit-background-clip:text;background-clip:text;color:transparent}
   .rblb .it{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid #ffffff12;font-size:16px}
   @media (min-width:1000px){.rblb{position:fixed;right:24px;top:calc(var(--st) + 96px);width:310px;margin:0;z-index:155;max-height:calc(100vh - 160px);overflow:auto}}
@@ -8629,6 +8630,23 @@ function tourMe() { if (!S.tour || S.tour.k !== weekKey()) { if (S.tour && S.tou
 const TOUR_PR = [[1, 1, 100000, '🥇 Platz 1', 6, 'Titel „Turnier-Champion“'], [2, 2, 60000, '🥈 Platz 2', 6], [3, 3, 40000, '🥉 Platz 3', 4], [4, 5, 20000, '🏅 Top 5', 4], [6, 10, 10000, '🎖️ Top 10', 2]];
 const tourPr = rank => TOUR_PR.find(p => rank >= p[0] && rank <= p[1]);
 const tourPrize = rank => (TOUR_PR.find(p => rank >= p[0] && rank <= p[1]) || [])[2] || 0;
+async function tourRows() {
+  let L = []; try { L = (await snapDocs()).filter(d => d.trk === weekKey() && +d.tr > 0 && d.id !== S.lbId && String(d.name || '').toLowerCase() !== meKey() && !(typeof lbhHas === 'function' && lbhHas(d.name))).map(d => ({ n: d.disp || d.name, name: d.name, x: +d.tr })); } catch (e) { }
+  L.push({ n: S.disp, name: S.name, x: tourMe().b || 0, me: 1 }); return L.sort((a, b) => b.x - a.x || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+}
+let TOUR_C = null;
+async function tourBox(box, fresh) {
+  if (!box) return; if (!TOUR_C || fresh || Date.now() - TOUR_C.t > 60000) TOUR_C = { t: Date.now(), L: await tourRows() };
+  const L = TOUR_C.L.map(r => r.me ? { ...r, x: tourMe().b || 0 } : r).sort((a, b) => b.x - a.x), meI = L.findIndex(r => r.me);
+  if (!box.isConnected) return;
+  box.innerHTML = `<h3>🏆 Wochen-Turnier</h3><div class="hint" style="margin:0 0 6px;font-size:14px">Höchster Multiplikator diese Woche · noch ${wkLeft()}</div>` +
+    L.slice(0, 10).map((r, i) => `<div class="it" style="${r.me ? 'background:#ffffff10;border-radius:12px' : ''}"><b style="width:28px;text-align:center">${['🥇', '🥈', '🥉'][i] || i + 1}</b><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.n)}${r.me ? ' <small style="color:#9fd0ff">(du)</small>' : ''}</span><b class="num">${r.x ? xfN(r.x) + '×' : '–'}</b></div>`).join('') +
+    (meI >= 10 ? `<div class="it" style="background:#ffffff10;border-radius:12px"><b style="width:28px;text-align:center">${meI + 1}</b><span style="flex:1">${esc(S.disp)} <small style="color:#9fd0ff">(du)</small></span><b class="num">${L[meI].x ? xfN(L[meI].x) + '×' : '–'}</b></div>` : '') +
+    `<div class="hint" style="margin:8px 0 0;font-size:13px">🥇 ${fmt(TOUR_PR[0][2])} · 🥈 ${fmt(TOUR_PR[1][2])} · 🥉 ${fmt(TOUR_PR[2][2])} · Top 10 ${fmt(TOUR_PR[4][2])}</div>`;
+}
+{ const O0 = openMachine; openMachine = i => { O0(i); try { if (MS && MS.m.i === tourMi()) { const mc = $('.machine', MS.f); mc.insertAdjacentHTML('beforeend', '<div class="rblb tourlb" id="toLb"></div>'); tourBox($('#toLb', MS.f));
+  const iv = setInterval(() => { if (!MS || MS.m.i !== tourMi()) return clearInterval(iv); if (!document.hidden) tourBox($('#toLb', MS.f), true); }, 90000); } } catch (e) { } }; }
+{ const D0 = doSpin; doSpin = async (...a) => { const r = await D0(...a); try { if (MS && MS.m.i === tourMi()) tourBox($('#toLb', MS.f)); } catch (e) { } return r; }; }
 async function openTour() {
   const m = tourM(), me = tourMe();
   const o = sheet(`<div class="row sb"><h2>🏆 Wochen-Turnier</h2><button class="x" data-close>${icon('x')}</button></div>
@@ -8639,10 +8657,9 @@ async function openTour() {
     <p class="hint" style="margin:6px 0 0">✨ Die Preise kommen <b>automatisch</b> zu Beginn der nächsten Woche.${S.tourGot && S.tourGot[lastWeekKey()] ? ` Letzte Woche: <b>Platz ${S.tourGot[lastWeekKey()]}</b>.` : ''}</p>
     <div class="sec">Rangliste</div><div id="toL"><div class="empty">Lade …</div></div>`);
   $('#toPlay', o).onclick = () => { if (m.lvl && S.level < m.lvl) return toast(`🔒 ${m.n} gibt's ab Level ${m.lvl}`, 'bad'); o.close(); setTimeout(() => openMachine(tourMi()), 250); };
-  let L = []; try { L = (await snapDocs()).filter(d => d.trk === weekKey() && +d.tr > 0 && d.id !== S.lbId && !(typeof lbhHas === 'function' && lbhHas(d.name))).map(d => ({ n: d.disp || d.name, name: d.name, x: +d.tr })); } catch (e) { }
-  if (me.b > 0) L.push({ n: S.disp, name: S.name, x: me.b, me: 1 }); L.sort((a, b) => b.x - a.x);
+  const L = await tourRows();
   if (!o.isConnected) return;
-  $('#toL', o).innerHTML = L.length ? `<div class="card tight list rl">${L.slice(0, 20).map((r, i) => `<div class="it ${r.me ? 'me' : ''}"><span class="rn">${['🥇', '🥈', '🥉'][i] || i + 1}</span><div class="who"><b>${esc(r.n)}</b><small>@${esc(r.name)}</small></div><span class="w num">${xfN(r.x)}×${tourPrize(i + 1) ? `<small style="display:block;color:#f3d27a;font-size:12px">${fmt(tourPrize(i + 1))}</small>` : ''}</span></div>`).join('')}</div>
+  $('#toL', o).innerHTML = L.length ? `<div class="card tight list rl">${L.slice(0, 20).map((r, i) => `<div class="it ${r.me ? 'me' : ''}"><span class="rn">${['🥇', '🥈', '🥉'][i] || i + 1}</span><div class="who"><b>${esc(r.n)}</b><small>@${esc(r.name)}</small></div><span class="w num">${r.x ? xfN(r.x) + '×' : '–'}${tourPrize(i + 1) && r.x ? `<small style="display:block;color:#f3d27a;font-size:12px">${fmt(tourPrize(i + 1))}</small>` : ''}</span></div>`).join('')}</div>
 ` : '<div class="empty">Noch niemand dabei – sei der Erste! 🎰</div>';
 
 }
