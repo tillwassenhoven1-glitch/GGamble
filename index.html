@@ -3854,7 +3854,7 @@ function startApp(key) {
   if (S.fsRun && MACH[S.fsRun.mi] && S.fsRun.fs > 0) setTimeout(resumeFreeSpins, 1200);
   else if (bonusReady()) setTimeout(() => S && openBonus(), 900);
   setInterval(() => { if (!S) return; applyInterest(); regenEnergy(); hdr(); save(); }, 30000);
-  setInterval(() => { if (S && !document.hidden) pushScore(); }, 120000); // Bestenliste alle 2 Min. aktualisieren (Firebase-Kontingent)
+  setInterval(() => { if (S && !document.hidden) pushScore(); }, 240000); // Bestenliste alle 2 Min. aktualisieren (Firebase-Kontingent)
   setTimeout(() => pushScore(true), 3000);
   setInterval(() => { if (!S) return; if (S.bx.pos.length || S.bx.ord.length) bxTick(); else S.bx.lastTick = Date.now(); settleBets(); }, 2000);
   document.addEventListener('pointerdown', () => SND.c(), { once: true });
@@ -4723,7 +4723,7 @@ async function dmPoll(first) {
   } catch (e) { }
 }
 function frBadge() { const n = unreadAll(); const h = $('#hChat'); if (h && n) h.classList.add('dot'); const b = $('#frBtnN'); if (b) b.textContent = n ? ` (${n})` : ''; }
-function dmStart() { if (DM.iv || !onlineOn()) return; dmPoll(true); DM.iv = setInterval(() => { if (!document.hidden) dmPoll(false); }, 30000); }
+function dmStart() { if (DM.iv || !onlineOn()) return; dmPoll(true); DM.iv = setInterval(() => { if (!document.hidden) dmPoll(false); }, 60000); }
 function renderFreunde(el) {
   frList();
   const others = [...new Set(DM.inbox.map(m => m.von))].filter(k => !isFriend(k));
@@ -5144,7 +5144,7 @@ async function fdRecover() {
     }
   } catch (e) { }
 }
-function fdStart() { if (FDX.iv || !onlineOn()) return; setTimeout(fdRecover, 3000); setInterval(() => { if (S && S.fdPend && !FDX.cur) fdRecover(); }, 60000); FDX.iv = setInterval(() => { if (!document.hidden && (FDX.fast || (Date.now() - (FDX.last || 0) > 60000))) { FDX.last = Date.now(); fdInbox(); } }, 15000); FDX.fast = (() => { try { return frList().length > 0; } catch (e) { return false; } })(); setInterval(() => { try { FDX.fast = frList().length > 0; } catch (e) { } }, 30000); setTimeout(fdInbox, 4000); }
+function fdStart() { if (FDX.iv || !onlineOn()) return; setTimeout(fdRecover, 3000); setInterval(() => { if (S && S.fdPend && !FDX.cur) fdRecover(); }, 60000); FDX.iv = setInterval(() => { if (!document.hidden && (FDX.fast || (Date.now() - (FDX.last || 0) > 60000))) { FDX.last = Date.now(); fdInbox(); } }, 45000); FDX.fast = (() => { try { return frList().length > 0; } catch (e) { return false; } })(); setInterval(() => { try { FDX.fast = frList().length > 0; } catch (e) { } }, 30000); setTimeout(fdInbox, 4000); }
 
 /* Spielerprofil: Freund hinzufügen / Nachricht schreiben */
 (() => {
@@ -5306,15 +5306,16 @@ function onlDraw() { $$('.onl').forEach(b => { b.classList.toggle('hidden', !ONL
 function onlStart() {
   if (ONL.iv || !onlineOn()) return;
   onlDraw(); onlBeat().then(onlCount);
-  ONL.iv = setInterval(() => { if (document.hidden) return; onlBeat(); onlCount(); }, 120000);
+  ONL.iv = setInterval(() => { if (document.hidden) return; onlBeat(); onlCount(); }, 180000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { onlBeat(); onlCount(); } });
 }
 async function onlShow() {
-  try { const d = await fsQuery({ from: [{ collectionId: 'online' }], where: { fieldFilter: { field: { fieldPath: 'ts' }, op: 'GREATER_THAN', value: fint(Date.now() - 300000) } }, limit: 100 }); ONL.list = d.map(x => x.n || '?'); ONL.n = Math.max(1, d.length); onlDraw(); } catch (e) { }
+  let fail = false;
+  try { const d = await fsQuery({ from: [{ collectionId: 'online' }], where: { fieldFilter: { field: { fieldPath: 'ts' }, op: 'GREATER_THAN', value: fint(Date.now() - 300000) } }, limit: 100 }); ONL.list = d.map(x => x.n || '?'); ONL.n = Math.max(1, d.length); onlDraw(); } catch (e) { fail = true; }
   const names = [...new Set(ONL.list)].sort((a, b) => a.localeCompare(b));
   sheet(`<div class="row sb"><h2>🟢 ${ONL.n} online</h2><button class="x" data-close>${icon('x')}</button></div>
-    <p class="hint">Spieler, die in den letzten 2–3 Minuten aktiv waren:</p>
-    <div class="card tight list">${names.map(n => `<div class="it"><span class="onl-dot"></span><span class="lbl">${esc(n)}</span></div>`).join('') || '<div class="empty">Nur du 🙂</div>'}</div>`);
+    <p class="hint">Spieler, die in den letzten 5 Minuten aktiv waren:</p>
+    <div class="card tight list">${names.map(n => `<div class="it"><span class="onl-dot"></span><span class="lbl">${esc(n)}</span></div>`).join('') || (fail ? '<div class="empty">⏳ Liste gerade nicht ladbar (Firebase-Tageslimit). Morgen ab ca. 9 Uhr wieder.</div>' : '<div class="empty">Nur du 🙂</div>')}</div>`);
 }
 
 /* ================= 💸 Admin: Spielern Geld geben (signiert – nur mit Cheat-Code möglich) ================= */
@@ -5469,7 +5470,7 @@ function banCheck() {
       document.getElementById('banNew').onclick = () => { try { persist(); } catch (e) { } localStorage.removeItem(SES_KEY); try { sessionStorage.setItem('gg_newacc', '1'); } catch (e) { } location.reload(); }; } }
 }
 setInterval(() => { if (S) banCheck(); }, 1000);
-function giftStart() { if (!onlineOn()) return; setTimeout(giftPoll, 2500); setInterval(giftPoll, 30000); /* 🎁 Geschenke schneller (eigenes Chat-Projekt) */ document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(giftPoll, 1500); }); setTimeout(() => typeof bcPoll === 'function' && bcPoll(), 3500); setInterval(() => typeof bcPoll === 'function' && !document.hidden && bcPoll(), 45000); /* 📢 Ansagen, Umfragen, Wartung */ document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof bcPoll === 'function') setTimeout(bcPoll, 800); }); }
+function giftStart() { if (!onlineOn()) return; setTimeout(giftPoll, 2500); setInterval(() => { if (!document.hidden) giftPoll(); }, 60000); /* 🎁 Geschenke schneller (eigenes Chat-Projekt) */ document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(giftPoll, 1500); }); setTimeout(() => typeof bcPoll === 'function' && bcPoll(), 3500); setInterval(() => typeof bcPoll === 'function' && !document.hidden && bcPoll(), 90000); /* 📢 Ansagen, Umfragen, Wartung */ document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof bcPoll === 'function') setTimeout(bcPoll, 800); }); }
 function openGift() {
   const MOD = isMod(), MOD_K = ['p2', 'p4', 'p6', 'en', 'sp', 'ban'];
   const o = sheet(`<div class="row sb"><h2>🎁 Spielern etwas geben</h2><button class="x" data-close>${icon('x')}</button></div>
@@ -7467,7 +7468,7 @@ function bdgFx(code, gained) {
     if (S.bdgSeen === undefined) { S.bdgSeen = now; save(); }
     else if (S.bdgSeen !== now) { const old = S.bdgSeen; S.bdgSeen = now; save(); if (now) bdgFx(now, true); else if (old) bdgFx(old, false); }
   } } catch (e) { } return r; }; }
-setInterval(() => { try { if (S && onlineOn()) lbhLoad(); } catch (e) { } }, 70000);
+setInterval(() => { try { if (S && onlineOn() && !document.hidden) lbhLoad(); } catch (e) { } }, 180000);
 
 /* Minispiel-Overlay: kein Durchscrollen der Seite dahinter (iOS) */
 document.addEventListener('touchmove', e => { if (e.target.closest && e.target.closest('.game-ov')) e.preventDefault(); }, { passive: false });
@@ -7796,7 +7797,7 @@ function sessLost() {
     <p style="color:#6a6a72;font-size:13px;margin:0">Das andere Gerät wird dann pausiert.</p></div>`);
   document.getElementById('sessGo').onclick = function () { this.disabled = true; this.textContent = 'Lädt …'; setTimeout(() => location.reload(), 2500); }; // kurz warten, damit der andere Stand oben ist
 }
-setInterval(async () => { if (!S || document.hidden || SESS.lost || !SESS.claimed) return; const o = await sessGet(); if (o.other) sessLost(); }, 30000);
+setInterval(async () => { if (!S || document.hidden || SESS.lost || !SESS.claimed) return; const o = await sessGet(); if (o.other) sessLost(); }, 300000);
 document.addEventListener('visibilitychange', async () => { if (document.hidden || !S || SESS.lost || !SESS.claimed) return; const o = await sessGet(); if (o.other) sessLost(); });
 
 /* ================= 🧪 Beta-Testphase: Reinkommen nur mit Beta-Schlüssel (1 Schlüssel = 1 Spieler) ================= */
