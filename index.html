@@ -985,7 +985,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '0.2.9';
+const VERSION = '0.3.0';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -9045,8 +9045,8 @@ const EV_TXT = { chance: (e, T) => `💨 Großchance für ${T} – <b>${esc(e.p.
 } catch (e) { console.error(e); } }; }
 
 /* ================= 📰 Neu im Update (einmal pro Version) + ❓ Wetten erklärt ================= */
-const NEWS_V = '0.2.7';
-const NEWS = [['❓', 'Wetten-Tutorial', 'Bei Sportwetten oben auf „❓ So funktioniert\'s“ tippen – das Tutorial zeigt dir Schritt für Schritt alles direkt im Spiel.'], ['⚽', 'Fußball live ansehen', 'Unter Wetten → „Live & Ergebnisse“ ein Spiel antippen: Spielfeld mit Spielern, Torschützen, Statistik und deinen Wetten live.'],
+const NEWS_V = '0.3.0';
+const NEWS = [['🧪', 'Glückstränke bei Rubbellosen', 'Auf der Lose-Seite oben „Glückstrank aktivieren“ tippen – jedes Los wird mehrmals gerubbelt und du bekommst das beste Ergebnis.'], ['⚽', 'Längere Live-Spiele', 'Fußballspiele laufen jetzt 2½ Minuten live – mehr Zeit zum Mitfiebern.'], ['❓', 'Wetten-Tutorial', 'Bei Sportwetten oben auf „❓ So funktioniert\'s“ tippen – das Tutorial zeigt dir Schritt für Schritt alles direkt im Spiel.'], ['⚽', 'Fußball live ansehen', 'Unter Wetten → „Live & Ergebnisse“ ein Spiel antippen: Spielfeld mit Spielern, Torschützen, Statistik und deinen Wetten live.'],
   ['🛡️', 'Neue Vereine mit Wappen', 'Die Liga hat jetzt realistischere Vereine (z. B. FC Dayern München) mit eigenen Wappen und Kadern.'],
   ['🎯', 'Wetten aufstocken', 'Gleiche Wette nochmal setzen = Einsatz erhöhen. Pro Spieltag gibt es ein Limit – oben bei „Meine Wetten“ siehst du Statistiken mit Prozenten.'],
   ['🏆', 'Wochen-Turnier', 'Jede Woche ein Automat (ab Level 3) – höchster Multiplikator gewinnt bis zu 100.000 €. Preise kommen automatisch.'],
@@ -9150,6 +9150,9 @@ const TROLLS = [
   ['kopf', '🙃', 'Kopfüber', 'Ganzer Bildschirm steht 15 Sekunden auf dem Kopf'],
   ['beben', '🌋', 'Erdbeben', 'Bildschirm wackelt 6 Sekunden'],
   ['clown', '🤡', 'Clown-Regen', 'Es regnet Clowns mit Hupe'],
+  ['riss', '💥', 'Display gesprungen', 'Knack! Das Display hat einen fetten Riss (15 Sek.)'],
+  ['glitch', '📺', 'Display-Fehler', 'Bunte Streifen, Flackern, Bild spinnt (8 Sek.)'],
+  ['akku', '🪫', 'Akku leer', 'Roter leerer Akku, dann Bildschirm schwarz (8 Sek.)'],
 ];
 function trollCss() {
   if (document.getElementById('trlCss')) return;
@@ -9163,6 +9166,8 @@ function trollCss() {
 }
 function trollReveal(ok) { if (!ok) return; setTimeout(() => { toast('😜 Reingelegt! War nur ein Troll vom Besitzer.', 'good', 5000); try { SND.win(); } catch (e) { } }, 300); }
 function trollHonk() { try { const c = SND.c(); if (!c || !SND.on) return; const o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.setValueAtTime(420, c.currentTime); o.frequency.exponentialRampToValueAtTime(260, c.currentTime + .25); g.gain.setValueAtTime(.12, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .3); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .32); } catch (e) { } }
+function trollCrack() { try { const c = SND.c(); if (!c || !SND.on) return; const n = c.sampleRate * .35, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 4) * (Math.random() < .08 ? 1 : .35); const s = c.createBufferSource(), f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; s.buffer = buf; s.connect(f).connect(c.destination); s.start(); } catch (e) { } }
+function trollBuzz() { try { const c = SND.c(); if (!c || !SND.on) return; const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = 60 + Math.random() * 200; g.gain.setValueAtTime(.05, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .08); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .09); } catch (e) { } }
 function trollRun(t, rev) {
   trollCss(); const b = document.body;
   if (t === 'pleite') {
@@ -9182,6 +9187,31 @@ function trollRun(t, rev) {
     b.style.transformOrigin = `50% ${scrollY + innerHeight / 2}px`; b.classList.add('trlKopf'); setTimeout(() => { b.classList.remove('trlKopf'); setTimeout(() => b.style.transformOrigin = '', 1000); trollReveal(rev); }, 15000);
   } else if (t === 'beben') {
     b.classList.add('trlShake'); vib([400, 100, 400, 100, 400]); setTimeout(() => { b.classList.remove('trlShake'); trollReveal(rev); }, 6000);
+  } else if (t === 'riss') {
+    const W = innerWidth, H = innerHeight, cx = W * (.3 + Math.random() * .4), cy = H * (.3 + Math.random() * .4); let d = '';
+    const rays = 14 + Math.floor(Math.random() * 6), rings = [];
+    for (let i = 0; i < rays; i++) { let a = i / rays * Math.PI * 2 + Math.random() * .3, x = cx, y = cy, L = Math.max(W, H) * (.5 + Math.random() * .7); d += `M${cx} ${cy}`; const pts = [];
+      for (let r = 0; r < L; r += 18 + Math.random() * 30) { a += (Math.random() - .5) * .35; x = cx + Math.cos(a) * r; y = cy + Math.sin(a) * r; d += `L${x.toFixed(1)} ${y.toFixed(1)}`; pts.push([x, y]); }
+      rings.push(pts); if (Math.random() < .5 && pts.length > 4) { const [bx, by] = pts[2 + Math.floor(Math.random() * (pts.length - 3))]; let b2 = a + (Math.random() < .5 ? .6 : -.6); d += `M${bx.toFixed(1)} ${by.toFixed(1)}l${(Math.cos(b2) * 70).toFixed(1)} ${(Math.sin(b2) * 70).toFixed(1)}l${(Math.cos(b2 + .3) * 50).toFixed(1)} ${(Math.sin(b2 + .3) * 50).toFixed(1)}`; } }
+    for (const k of [1, 3, 5]) { d += 'M'; rings.forEach((p, i) => { const q = p[Math.min(k, p.length - 1)]; if (q) d += `${i ? 'L' : ''}${q[0].toFixed(1)} ${q[1].toFixed(1)}`; }); d += 'Z'; }
+    const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:99997;pointer-events:none';
+    o.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${W} ${H}"><radialGradient id="trlG"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".12" stop-color="#fff" stop-opacity=".12"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/></radialGradient><circle cx="${cx}" cy="${cy}" r="${Math.max(W, H) * .35}" fill="url(#trlG)"/><path d="${d}" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="3.2" stroke-linejoin="bevel"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.1" stroke-linejoin="bevel"/><circle cx="${cx}" cy="${cy}" r="9" fill="rgba(255,255,255,.7)"/></svg>`;
+    b.appendChild(o); trollCrack(); vib([60, 30, 120]); b.classList.add('trlShake'); setTimeout(() => b.classList.remove('trlShake'), 250);
+    setTimeout(() => { o.style.transition = 'opacity .6s'; o.style.opacity = '0'; setTimeout(() => { o.remove(); trollReveal(rev); }, 650); }, 15000);
+  } else if (t === 'glitch') {
+    const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:99997;pointer-events:none;overflow:hidden'; b.appendChild(o);
+    const cols = ['#ff00e6', '#00ffea', '#39ff14', '#ffee00', '#fff', '#000'], end = Date.now() + 8000;
+    const tick = () => { if (Date.now() > end) { o.remove(); b.style.filter = ''; b.style.transform = ''; trollReveal(rev); return; }
+      o.innerHTML = Array.from({ length: 6 + Math.floor(Math.random() * 10) }, () => `<div style="position:absolute;left:0;right:0;top:${Math.random() * 100}%;height:${1 + Math.random() * (Math.random() < .2 ? 60 : 6)}px;background:${cols[Math.floor(Math.random() * cols.length)]};opacity:${.4 + Math.random() * .6};mix-blend-mode:${Math.random() < .5 ? 'difference' : 'normal'}"></div>`).join('') + (Math.random() < .25 ? `<div style="position:absolute;left:${Math.random() * 90}%;top:0;bottom:0;width:2px;background:#0f0"></div>` : '');
+      b.style.filter = Math.random() < .3 ? `hue-rotate(${Math.floor(Math.random() * 360)}deg) saturate(3)` : Math.random() < .15 ? 'invert(1)' : '';
+      b.style.transform = Math.random() < .3 ? `translateX(${(Math.random() - .5) * 18}px) skewX(${(Math.random() - .5) * 6}deg)` : '';
+      if (Math.random() < .2) trollBuzz(); setTimeout(tick, 60 + Math.random() * 140); };
+    tick();
+  } else if (t === 'akku') {
+    const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s';
+    o.innerHTML = `<div style="width:120px;height:58px;border:5px solid #888;border-radius:12px;position:relative;padding:5px"><div style="width:9%;height:100%;background:#ff3b30;border-radius:4px"></div><div style="position:absolute;right:-14px;top:16px;width:8px;height:18px;background:#888;border-radius:0 4px 4px 0"></div></div><div style="margin-top:22px;width:40px;height:22px;border:3px solid #555;border-radius:6px;opacity:.7"></div>`;
+    b.appendChild(o); setTimeout(() => { o.innerHTML = ''; }, 3200);
+    setTimeout(() => { o.style.opacity = '0'; setTimeout(() => { o.remove(); trollReveal(rev); }, 450); }, 8000);
   } else if (t === 'clown') {
     for (let i = 0; i < 45; i++) setTimeout(() => { const c = document.createElement('div'); c.className = 'trlC'; c.textContent = Math.random() < .8 ? '🤡' : '🎈'; c.style.left = Math.random() * 96 + 'vw'; c.style.animationDuration = (2.2 + Math.random() * 2) + 's'; b.appendChild(c); setTimeout(() => c.remove(), 4500); if (i % 6 === 0) trollHonk(); }, i * 130);
     setTimeout(() => trollReveal(rev), 6500);
