@@ -8663,18 +8663,21 @@ async function tourRows() {
     L = TR_Q.d.filter(d => d.trk === weekKey() && +d.tr > 0 && d.id !== S.lbId && String(d.name || '').toLowerCase() !== meKey() && !(typeof lbhHas === 'function' && lbhHas(d.name))).map(d => ({ n: d.disp || d.name, name: d.name, x: +d.tr })); } catch (e) { }
   L.push({ n: S.disp, name: S.name, x: tourMe().b || 0, me: 1 }); return L.sort((a, b) => b.x - a.x || (b.me ? 1 : 0) - (a.me ? 1 : 0));
 }
-let TOUR_C = null;
-async function tourBox(box, fresh) {
-  if (!box) return; if (!TOUR_C || fresh || Date.now() - TOUR_C.t > 60000) TOUR_C = { t: Date.now(), L: await tourRows() };
-  const L = TOUR_C.L.map(r => r.me ? { ...r, x: tourMe().b || 0 } : r).sort((a, b) => b.x - a.x), meI = L.findIndex(r => r.me);
-  if (!box.isConnected) return;
-  box.innerHTML = `<h3>🏆 Wochen-Turnier</h3><div class="hint" style="margin:0 0 6px;font-size:14px">Höchster Multiplikator diese Woche · noch ${wkLeft()}</div>` +
-    L.slice(0, 10).map((r, i) => `<div class="it" style="${r.me ? 'background:#ffffff10;border-radius:12px' : ''}"><b style="width:28px;text-align:center">${['🥇', '🥈', '🥉'][i] || i + 1}</b><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.n)}${r.me ? ' <small style="color:#9fd0ff">(du)</small>' : ''}</span><b class="num">${r.x ? xfN(r.x) + '×' : '–'}</b></div>`).join('') +
-    (meI >= 10 ? `<div class="it" style="background:#ffffff10;border-radius:12px"><b style="width:28px;text-align:center">${meI + 1}</b><span style="flex:1">${esc(S.disp)} <small style="color:#9fd0ff">(du)</small></span><b class="num">${L[meI].x ? xfN(L[meI].x) + '×' : '–'}</b></div>` : '') +
-    `<div class="hint" style="margin:8px 0 0;font-size:13px">🥇 ${fmt(TOUR_PR[0][2])} · 🥈 ${fmt(TOUR_PR[1][2])} · 🥉 ${fmt(TOUR_PR[2][2])} · Top 10 ${fmt(TOUR_PR[4][2])}</div>`;
+let TOUR_C = null, TOUR_LD = null;
+async function tourBox(box, fresh) { // 🏆 Liste neben dem Turnier-Automaten – flackerfrei, nur neu zeichnen wenn sich etwas ändert
+  if (!box) return;
+  if (!box.dataset.sig) box.innerHTML = '<h3>🏆 Wochen-Turnier</h3><div class="hint" style="margin:6px 0">Lade …</div>';
+  if (!TOUR_C || fresh || Date.now() - TOUR_C.t > 60000) { if (!TOUR_LD) TOUR_LD = tourRows().then(L => { TOUR_C = { t: Date.now(), L }; }).catch(() => { }).finally(() => { TOUR_LD = null; }); await TOUR_LD; }
+  if (!box.isConnected || !TOUR_C) return;
+  const L = TOUR_C.L.map(r => r.me ? { ...r, x: tourMe().b || 0, n: S.disp } : r).sort((a, b) => b.x - a.x), meI = L.findIndex(r => r.me);
+  const sig = JSON.stringify(L.slice(0, 10).map(r => [r.name, r.x])) + meI;
+  if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+  box.innerHTML = `<h3>🏆 Wochen-Turnier</h3><div class="hint" style="margin:0 0 6px;font-size:14px">Höchster Multiplikator · noch ${wkLeft()}</div>` +
+    L.slice(0, 10).map((r, i) => `<div class="it" style="${r.me ? 'background:#ffffff14;border-radius:12px' : ''}"><b style="width:28px;text-align:center">${['🥇', '🥈', '🥉'][i] || i + 1}</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.n)}${r.me ? ' <small style="color:#9fd0ff">(du)</small>' : ''}</span><span style="text-align:right"><b class="num">${r.x ? xfN(r.x) + '×' : '–'}</b>${r.x && tourPrize(i + 1) ? `<small style="display:block;color:#f3d27a;font-size:11px">${fmt(tourPrize(i + 1))}</small>` : ''}</span></div>`).join('') +
+    (meI >= 10 ? `<div class="it" style="background:#ffffff14;border-radius:12px"><b style="width:28px;text-align:center">${meI + 1}</b><span style="flex:1">${esc(S.disp)} <small style="color:#9fd0ff">(du)</small></span><b class="num">${L[meI].x ? xfN(L[meI].x) + '×' : '–'}</b></div>` : '');
 }
-{ const O0 = openMachine; openMachine = i => { O0(i); try { if (MS && MS.m.i === tourMi()) { const mc = $('.machine', MS.f); mc.insertAdjacentHTML('beforeend', '<div class="rblb tourlb" id="toLb"></div>'); tourBox($('#toLb', MS.f));
-  const iv = setInterval(() => { if (!MS || MS.m.i !== tourMi()) return clearInterval(iv); if (!document.hidden) tourBox($('#toLb', MS.f), true); }, 90000); } } catch (e) { } }; }
+{ const O0 = openMachine; openMachine = i => { O0(i); try { if (MS && MS.m.i === tourMi() && !$('#toLb', MS.f)) { const mc = $('.machine', MS.f), f = MS.f; mc.insertAdjacentHTML('beforeend', '<div class="rblb tourlb" id="toLb"></div>'); tourBox($('#toLb', f));
+  const iv = setInterval(() => { if (!f.isConnected) return clearInterval(iv); if (!document.hidden) tourBox($('#toLb', f), true); }, 90000); } } catch (e) { } }; }
 { const D0 = doSpin; doSpin = async (...a) => { const r = await D0(...a); try { if (MS && MS.m.i === tourMi()) tourBox($('#toLb', MS.f)); } catch (e) { } return r; }; }
 async function openTour() {
   const m = tourM(), me = tourMe();
