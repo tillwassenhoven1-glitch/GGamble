@@ -3951,7 +3951,9 @@ function fsCreate(col, id, fields) {
 const fEq = (f, v) => ({ fieldFilter: { field: { fieldPath: f }, op: 'EQUAL', value: fstr(v) } });
 const myTag = () => S && S.clan ? S.clan.tag : '';
 const clShow = t => String(t || '').split('~')[0]; // neu gegründeter Clan mit altem (gelöschtem) Kürzel hat die ID „KÜRZEL~xyz“
-const tagHTML = t => t ? `<span class="ctag">[${esc(clShow(t))}]</span>` : '';
+let CL_ALL = null; // Set aller existierenden Clan-IDs (nur wenn die Liste vollständig geladen wurde)
+const clKnown = t => !CL_ALL || CL_ALL.has(String(t)) || (S && S.clan && S.clan.tag === t);
+const tagHTML = t => t && clKnown(t) ? `<span class="ctag">[${esc(clShow(t))}]</span>` : '';
 
 /* ---------- Start ---------- */
 function extInit() {
@@ -4271,9 +4273,9 @@ let clanTab = 0;
 async function clanList() { return fsQuery({ from: [{ collectionId: 'clans' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: 100 }); }
 async function clanMembers(tag) { const mem = await clanMembers0(tag); try { const c = (await clanList()).find(x => x.id === tag); clLeadCalc(c, mem); } catch (e) { } return mem; }
 async function clanMembers0(tag) { if (typeof lbhLoad === 'function') await lbhLoad(); return (await fsQuery({ from: [{ collectionId: 'rang' }], where: fEq('clan', tag), limit: 60 })).filter(r => (r.since || 0) >= RESET_TS && (r.id === S.lbId || isOwner(r.id) || (typeof lbhHas === 'function' ? !lbhHas(r.name) : true))).sort((a, b) => (b.bal || 0) - (a.bal || 0)); }
-async function clanTop() {
+async function clanTop() { if (!CL_ALL) await clanList().catch(() => { });
   const all = await fsQuery({ from: [{ collectionId: 'rang' }], where: { fieldFilter: { field: { fieldPath: 'clan' }, op: 'GREATER_THAN', value: fstr('') } }, limit: 500 });
-  const g = {}; all.forEach(r => { const t = r.clan; if (!t || (r.since || 0) < RESET_TS) return; (g[t] = g[t] || { tag: t, sum: 0, n: 0 }); g[t].sum += r.bal || 0; g[t].n++; });
+  const g = {}; all.forEach(r => { const t = r.clan; if (!t || (r.since || 0) < RESET_TS || !clKnown(t)) return; (g[t] = g[t] || { tag: t, sum: 0, n: 0 }); g[t].sum += r.bal || 0; g[t].n++; });
   return Object.values(g).sort((a, b) => b.sum - a.sum);
 }
 /* 👀 In fremde Clans reinschauen: Mitglieder + gemeinsames Guthaben */
@@ -6868,7 +6870,15 @@ async function clanCheck(list) {
   }
 }
 { const P0 = payCheck; payCheck = list => { P0(list); clanCheck(list).catch(() => { }); }; }
-{ const C0 = clanList; clanList = async () => { if (typeof lbhLoad === 'function') await lbhLoad(); if (S && S.clan && clDel(S.clan.tag, S.clan.ts)) { const t = S.clan.tag; S.clan = null; save(); lbLast = ''; pushScore(true); toast(`🗑️ Der Clan [${esc(clShow(t))}] wurde vom Admin gelöscht`, 'bad', 6000); } return (await C0()).filter(c => !clDel(c.id)); }; }
+{ const C0 = clanList; clanList = async () => { if (typeof lbhLoad === 'function') await lbhLoad(); if (S && S.clan && clDel(S.clan.tag, S.clan.ts)) { const t = S.clan.tag; S.clan = null; save(); lbLast = ''; pushScore(true); toast(`🗑️ Der Clan [${esc(clShow(t))}] wurde vom Admin gelöscht`, 'bad', 6000); } const L = await C0(); try { if (Array.isArray(L) && L.length < 100) CL_ALL = new Set(L.filter(c => !clDel(c.id)).map(c => c.id)); } catch (e) { } return L.filter(c => !clDel(c.id)); }; }
+/* 🧹 Alte Clan-Kürzel aufräumen: gibt es den Clan nicht mehr (z. B. vor dem Reset), wird er beim Spieler entfernt */
+(function clGhost() {
+  if (!S || typeof onlineOn !== 'function' || !onlineOn()) return setTimeout(clGhost, 8000);
+  setTimeout(async () => { try { clanList().catch(() => { }); if (!S.clan || !S.clan.tag) return; const tag = S.clan.tag;
+    const r = await fetch(`${FS()}/clans/${encodeURIComponent(tag)}?key=${ONLINE.apiKey}`);
+    if (r.status === 404 && S.clan && S.clan.tag === tag) { S.clan = null; save(); lbLast = ''; pushScore(true); whenFree(() => toast(`🧹 Den Clan [${esc(clShow(tag))}] gibt es nicht mehr – du bist jetzt clanlos.`, '', 6000)); }
+  } catch (e) { } }, 9000);
+})();
 { const T0 = clanTop; clanTop = async () => (await T0()).filter(c => !clDel(c.tag)); }
 // Mich selbst immer in meinem Clan anzeigen (die Online-Liste ist bis zu 5 Min. zwischengespeichert)
 { const M0 = clanMembers; clanMembers = async tag => { const mem = (await M0(tag)).filter(r => String(r.name).toLowerCase() !== meKey() || (S.clan && S.clan.tag === tag));
@@ -7295,7 +7305,7 @@ function doRebirth() {
   if (!rebReady()) return;
   const keepShops = phxN('shops'), best = Object.entries(S.shops || {}).filter(([k, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, keepShops);
   const shops = {}, shopX = {}; best.forEach(([k, v]) => { shops[k] = v; if (S.shopX && S.shopX[k]) shopX[k] = S.shopX[k]; });
-  const keepKeys = ['chSeen', 'tixNote', 'tixFb', 'cards', 'setsDone', 'tix', 'tixSt', 'pollV', 'pollSeen', 'betaKey', 'betaT', 'refSent', 'stkDay', 'petNag', 'name', 'disp', 'photo', 'color', 'lbId', 'owner', 'cheat', 'cheatV', 'set', 'titles', 'frames', 'tit', 'frm', 'clan', 'friends', 'dmRead', 'created', 'ep', 'ach', 'st', 'tutV', 'tutGift', 'updSeen', 'gifts', 'payGot', 'clGot', 'clInv', 'frSent', 'dmNoteTs', 'wk', 'dy', 'mo', 'pw', 'wpClaim', 'bp', 'cal', 'favs', 'phx', 'up', 'lhSeen', 'lhB', 'lhAdm', 'tasks', 'bonus', 'rbGone', 'bdgSeen', 'refBonus'];
+  const keepKeys = ['chSeen', 'tixNote', 'tixFb', 'cards', 'setsDone', 'setsRw', 'tix', 'tixSt', 'pollV', 'pollSeen', 'betaKey', 'betaT', 'refSent', 'stkDay', 'petNag', 'name', 'disp', 'photo', 'color', 'lbId', 'owner', 'cheat', 'cheatV', 'set', 'titles', 'frames', 'tit', 'frm', 'clan', 'friends', 'dmRead', 'created', 'ep', 'ach', 'st', 'tutV', 'tutGift', 'updSeen', 'gifts', 'payGot', 'clGot', 'clInv', 'frSent', 'dmNoteTs', 'wk', 'dy', 'mo', 'pw', 'wpClaim', 'bp', 'cal', 'favs', 'phx', 'up', 'lhSeen', 'lhB', 'lhAdm', 'tasks', 'bonus', 'rbGone', 'bdgSeen', 'refBonus'];
   const keep = {}; keepKeys.forEach(k => { if (S[k] !== undefined) keep[k] = S[k]; });
   const start = START_BY[phxN('start')], reb = (S.reb || 0) + 1, oldBal = S.bal, oldLvl = S.level;
   keep.phx = keep.phx || { pts: 0, up: {} }; keep.phx.pts = (keep.phx.pts || 0) + REB_PTS;
@@ -8221,7 +8231,12 @@ function cardDrop() {
   whenFree(() => { try { SND.coin(); } catch (e) { } toast(`🃏 ${neu ? 'Neue Karte' : 'Karte'}: ${c[0]} <b>${c[1]}</b> <span style="color:${RAR[c[2]][1]}">(${RAR[c[2]][0]})</span>`, 'good', 3500, () => openCards()); });
   setDone();
 }
-function setDone() { S.setsDone = S.setsDone || {}; for (const s of CSETS) if (!S.setsDone[s.id] && s.c.every((_, i) => (S.cards || {})[s.id + ':' + i])) { S.setsDone[s.id] = 1; earn(s.rw, 'Sammelkarten-Set'); S.pot = S.pot || {}; S.pot[4] = (S.pot[4] || 0) + 1; save(); whenFree(() => { SND.big(); FX.burst(200, { coins: true }); sheet(`<div style="text-align:center"><div style="font-size:72px">🃏</div><h2 style="font-size:28px;margin:6px 0">Set komplett: ${s.n}!</h2><p style="font-size:18px">Belohnung: <b style="color:#f3d27a">+${fmt(s.rw)}</b> und ein <b>🧪 Glückstrank ×4</b></p><button class="btn white w" data-close>Nice!</button></div>`); }); } }
+function setDone() { S.setsDone = S.setsDone || {}; S.setsRw = S.setsRw || {};
+  for (const s of CSETS) { if (S.setsRw[s.id] || !s.c.every((_, i) => (S.cards || {})[s.id + ':' + i])) continue;
+    S.setsRw[s.id] = 1; S.setsDone[s.id] = 1; S.pot = S.pot || {}; S.pot[4] = (S.pot[4] || 0) + 1; save(); // erst merken (kein doppeltes Auszahlen) …
+    try { earn(s.rw, 'Sammelkarten-Set'); } catch (e) { S.bal = r2(S.bal + s.rw); try { hdr(true); } catch (e2) { } } save(); // … dann sicher auszahlen
+    whenFree(() => { SND.big(); FX.burst(200, { coins: true }); sheet(`<div style="text-align:center"><div style="font-size:72px">🃏</div><h2 style="font-size:28px;margin:6px 0">Set komplett: ${s.n}!</h2><p style="font-size:18px">Belohnung: <b style="color:#f3d27a">+${fmt(s.rw)}</b> und ein <b>🧪 Glückstrank ×4</b></p><button class="btn white w" data-close>Nice!</button></div>`); }); } }
+setInterval(() => { try { if (S) setDone(); } catch (e) { } }, 20000); // fertige Sets ohne Belohnung nachträglich auszahlen
 let CR_R = null; setInterval(() => { if (!S || !S.st) return; const r = S.st.rounds || 0; if (CR_R === null) { CR_R = r; return; } const d = Math.min(20, r - CR_R); CR_R = r; for (let i = 0; i < d; i++) if (Math.random() < CARD_CH) { cardDrop(); break; } }, 1500);
 function openCards() {
   const C = S.cards || {}, have = CSETS.reduce((a, s) => a + s.c.filter((_, i) => C[s.id + ':' + i]).length, 0), all = CSETS.reduce((a, s) => a + s.c.length, 0);
@@ -8234,9 +8249,10 @@ function openCards() {
 
 /* ================= ⚔️ Clan-Krieg: welcher Clan gewinnt diese Woche am meisten? ================= */
 async function clanWar() {
+  if (!CL_ALL) await clanList().catch(() => { });
   const all = await fsQuery({ from: [{ collectionId: 'rang' }], where: { fieldFilter: { field: { fieldPath: 'clan' }, op: 'GREATER_THAN', value: fstr('') } }, limit: 500 });
   const wk = weekKey(), g = {};
-  all.forEach(r => { const t = r.clan; if (!t || (typeof clDel === 'function' && clDel(t))) return; const v = r.wkk === wk ? Math.max(0, +r.wk || 0) : 0; (g[t] = g[t] || { tag: t, sum: 0, n: 0, mem: [] }); g[t].sum += v; g[t].n++; g[t].mem.push(r.name); });
+  all.forEach(r => { const t = r.clan; if (!t || (typeof clDel === 'function' && clDel(t)) || !clKnown(t)) return; const v = r.wkk === wk ? Math.max(0, +r.wk || 0) : 0; (g[t] = g[t] || { tag: t, sum: 0, n: 0, mem: [] }); g[t].sum += v; g[t].n++; g[t].mem.push(r.name); });
   return Object.values(g).sort((a, b) => b.sum - a.sum);
 }
 function wkLeft() { const n = new Date(), e = new Date(n); e.setDate(n.getDate() + ((8 - n.getDay()) % 7 || 7)); e.setHours(0, 0, 0, 0); const l = e - n, h = Math.floor(l / 36e5); return h >= 24 ? `${Math.floor(h / 24)} T. ${h % 24} Std.` : `${h} Std.`; }
