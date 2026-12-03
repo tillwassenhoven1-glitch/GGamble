@@ -2458,17 +2458,21 @@ function slipUI(el, md) {
 }
 function liveCard(md, m, now) {
   const k = kickoff(md), el = now - k, min = Math.min(90, Math.floor(el / LIVE * 90)), fin = el >= LIVE;
+  if (el < 0) { const l = Math.ceil(-el / 1000), st = (typeof myBetsOn === 'function' ? myBetsOn(md, matchday(md).indexOf(m)) : []).reduce((a, b) => a + b.stake, 0);
+    return `<div class="card match" data-wl="${md}|${matchday(md).indexOf(m)}" style="cursor:pointer;border-color:#ffb84a33"><div class="tm">${teamCell(m.h)}<div><div class="score num" style="opacity:.5">– : –</div><div style="text-align:center;color:#ffb84a;font-size:13px;font-weight:800;white-space:nowrap">${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}</div></div>${teamCell(m.a, 1)}</div>
+      <div style="display:flex;justify-content:center;gap:6px;margin:2px 0 6px;font-size:13px;color:var(--mut)">1 <b class="num" style="color:#fff">${NF2.format(m.o['1'])}</b> · X <b class="num" style="color:#fff">${NF2.format(m.o['X'])}</b> · 2 <b class="num" style="color:#fff">${NF2.format(m.o['2'])}</b></div>
+      <div style="text-align:center"><span class="chip" style="background:#ffb84a22;color:#ffc46a">🔥 Aufwärmen ansehen</span>${st ? ` <span class="chip gold">🎟️ Du: ${fmt(st)}</span>` : ''}</div></div>`; }
   const g = m.goals.filter(x => fin || x.m <= min), gh = g.filter(x => x.s === 0).length, ga = g.length - gh;
-  return `<div class="card match" data-wl="${md}|${matchday(md).indexOf(m)}" style="cursor:pointer"><div class="tm">${teamCell(m.h)}<div><div class="score num">${gh} : ${ga}</div>${fin ? '<div style="text-align:center;color:var(--mut);font-size:13px">Ende</div>' : `<div class="live">${min}'</div>`}</div>${teamCell(m.a, 1)}</div>
+  return `<div class="card match" data-wl=""${md}|${matchday(md).indexOf(m)}" style="cursor:pointer"><div class="tm">${teamCell(m.h)}<div><div class="score num">${gh} : ${ga}</div>${fin ? '<div style="text-align:center;color:var(--mut);font-size:13px">Ende</div>' : `<div class="live">${min}'</div>`}</div>${teamCell(m.a, 1)}</div>
     ${g.length ? `<div style="color:var(--mut);font-size:14px;text-align:center">⚽ ${g.map(x => `${x.m}' ${esc(TEAMS[x.s ? m.a : m.h][0].split(' ').pop())}`).join(' · ')}</div>` : ''}<div style="text-align:center;margin-top:8px"><span class="chip" style="${fin ? '' : 'background:#ff5a5a22;color:#ff8a8a'}">📺 ${fin ? 'Spiel ansehen' : 'Live ansehen'}</span>${(() => { const st = typeof myBetsOn === 'function' ? myBetsOn(md, matchday(md).indexOf(m)).reduce((a, b) => a + b.stake, 0) : 0; return st ? ` <span class="chip gold">🎟️ Du: ${fmt(st)}</span>` : ''; })()}</div></div>`;
 }
 function wLive(b, md, tick) {
   const now = Date.now(), prev = md - 1, prev2 = md - 2, isLive = now - kickoff(prev) < LIVE;
   const nxt = Math.max(0, Math.ceil((kickoff(md) - now) / 1000)), lv = Math.max(0, Math.ceil((kickoff(prev) + LIVE - now) / 1000));
   b.innerHTML = `<div class="card row sb" style="${isLive ? 'border-color:#ff5a5a66;background:linear-gradient(135deg,#2a0d10,#160809)' : ''}"><span class="row" style="gap:10px;color:#b0b0b6;font-size:18px">${isLive ? '🔴 <b style="color:#ff8a8a">Live · noch</b>' : `${icon('clock')} Nächster Anpfiff`}</span><b class="num" style="font-size:30px;white-space:nowrap">${isLive ? `0:${String(lv).padStart(2, '0')}` : `${Math.floor(nxt / 60)}:${String(nxt % 60).padStart(2, '0')}`}</b></div>
-    <div class="sec" style="margin-top:6px">Spieltag ${prev} ${isLive ? '<small class="live">LIVE</small>' : '<small>Endstand</small>'}</div>
-    ${matchday(prev).map(m => liveCard(prev, m, now)).join('')}
-    <div class="sec">Spieltag ${prev2} <small>Endstand</small></div>${matchday(prev2).map(m => liveCard(prev2, m, now)).join('')}`;
+    ${isLive ? `<div class="sec" style="margin-top:6px">Spieltag ${prev} <small class="live">LIVE</small></div>${matchday(prev).map(m => liveCard(prev, m, now)).join('')}` : ''}
+    <div class="sec" style="margin-top:6px">Spieltag ${md} <small style="color:#ffb84a">🔥 Aufwärmen · gleich geht's los</small></div>${matchday(md).map(m => liveCard(md, m, now)).join('')}
+    ${isLive ? '' : `<div class="sec">Spieltag ${prev} <small>Letzte Ergebnisse</small></div>${matchday(prev).map(m => liveCard(prev, m, now)).join('')}`}`;
 }
 /* Spielstand zu einem Zeitpunkt (wie im Live-Ticker) */
 function scoreAt(md, m, now) {
@@ -8923,12 +8927,18 @@ function matchEvents(md, m) {
   m.goals.forEach(g => E.push({ m: g.m, s: g.s, k: 'goal', p: scorer(md, m, g) }));
   E.push({ m: 45, k: 'ht' }, { m: 90, k: 'ft' }); return E.sort((a, b) => a.m - b.m || (a.k === 'goal') - (b.k === 'goal'));
 }
+const hexD = (a, b) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]); };
+const awayCol = m => hexD(TEAMS[m.h][1], TEAMS[m.a][1]) < 160 ? (TEAMS[m.a][3] && hexD(TEAMS[m.a][3], TEAMS[m.h][1]) > 160 ? TEAMS[m.a][3] : '#f2f2f2') : TEAMS[m.a][1]; // Auswärts-Trikot, wenn beide Teams ähnliche Farben haben
+function teamForm(t, md) { const out = []; for (let k = 1; k <= 20 && out.length < 5; k++) { const m = matchday(md - k).find(x => x.h === t || x.a === t); if (!m) continue; const my = m.h === t ? m.gh : m.ga, ot = m.h === t ? m.ga : m.gh; out.push(my > ot ? 'S' : my < ot ? 'N' : 'U'); } return out; }
+const STADIEN = ['Arena', 'Park', 'Stadion', 'Kampfbahn', 'Sportpark'];
+function preInfo(md, m) { const r = mulberry(md * 17 + m.h * 3 + m.a), city = (TEAMS[m.h][0].split(' ').filter(w => /^[A-ZÄÖÜ][a-zäöüß]{2,}/.test(w)).pop() || TEAMS[m.h][0].split(' ')[0]), w = ['☀️ 18 °C, sonnig', '⛅ 12 °C, bewölkt', '🌧️ 9 °C, Regen', '❄️ 1 °C, Schneefall', '🌙 7 °C, Flutlicht'][Math.floor(r() * 5)];
+  const pH = 1 / m.o['1'], pX = 1 / m.o['X'], pA = 1 / m.o['2'], t = pH + pX + pA; return { st: `${city}-${STADIEN[m.h % STADIEN.length]}`, fans: Math.round((18000 + r() * 62000) / 100) * 100, w, p: [pH / t, pX / t, pA / t] }; }
 const EV_TXT = { chance: (e, T) => `💨 Großchance für ${T} – <b>${esc(e.p.n)}</b> knapp vorbei!`, save: (e, T) => `🧤 <b>${esc(e.gk.n)}</b> pariert stark gegen ${esc(e.p.n)}!`, corner: (e, T) => `🚩 Ecke für ${T}`, yellow: (e, T) => `🟨 Gelbe Karte für <b>${esc(e.p.n)}</b> (${T})`, red: (e, T) => `🟥 Rote Karte! <b>${esc(e.p.n)}</b> (${T}) muss runter`, goal: (e, T) => `⚽ <b style="color:#fff">TOOOR! ${esc(e.p.n)}</b> trifft für ${T}!`, ht: () => '⏸️ Halbzeit', ft: () => '🏁 Abpfiff' };
 { const OL = openLive; openLive = (md, mi) => { OL(md, mi); try {
   const m = matchday(md)[mi], o = [...$$('.ov')].pop(); if (!o || !m) return; const P = $('#lvP', o); if (!P) return; o._own = true;
   const EV = matchEvents(md, m), tn = s => esc(TEAMS[s ? m.a : m.h][0]);
-  const col = (t, k) => k === 0 ? '#f3d27a' : TEAMS[t][1], dots = [];
-  [[m.h, 0], [m.a, 1]].forEach(([t, side]) => FORM.forEach((f, k) => { const d = document.createElement('i'); d.style.cssText = `position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:${col(t, k)};border:2px solid ${TEAMS[t][3] || '#fff'};box-shadow:0 1px 3px #0009;transition:left .85s ease-in-out,top .85s ease-in-out;z-index:1`;
+  const col = (t, k) => k === 0 ? '#f3d27a' : t === m.a ? awayCol(m) : TEAMS[t][1], dots = [];
+  [[m.h, 0], [m.a, 1]].forEach(([t, side]) => FORM.forEach((f, k) => { const d = document.createElement('i'); d.style.cssText = `position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:${col(t, k)};border:2px solid ${t === m.a && awayCol(m) !== TEAMS[m.a][1] ? TEAMS[m.a][1] : (TEAMS[t][3] || '#fff')};box-shadow:0 1px 3px #0009;transition:left .85s ease-in-out,top .85s ease-in-out;z-index:1`;
     d.title = squad(t)[k].n; P.appendChild(d); dots.push({ d, bx: side ? 100 - f[0] : f[0], by: f[1], side, k, x: side ? 100 - f[0] : f[0], y: f[1] }); }));
   P.insertAdjacentHTML('beforeend', `<div id="lvNetL" style="position:absolute;left:0;top:40%;height:20%;width:3%;background:repeating-linear-gradient(0deg,#fff6 0 2px,transparent 2px 5px);transition:transform .2s"></div><div id="lvNetR" style="position:absolute;right:0;top:40%;height:20%;width:3%;background:repeating-linear-gradient(0deg,#fff6 0 2px,transparent 2px 5px);transition:transform .2s"></div><div id="lvTag" style="position:absolute;left:8px;top:6px;font-size:12px;font-weight:800;background:#0008;padding:3px 8px;border-radius:8px;z-index:3"></div>`);
   // Meine Wetten + Statistik + Ticker
@@ -8937,12 +8947,40 @@ const EV_TXT = { chance: (e, T) => `💨 Großchance für ${T} – <b>${esc(e.p.
   const tk = $('#lvT', o); tk.style.display = 'none';
   tk.insertAdjacentHTML('afterend', `<div class="card tight" id="lvSt" style="margin:10px 0 0;padding:10px 14px"></div><div class="lvtk" id="lvT2"></div>
     <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">👥 Aufstellungen</summary><div class="two" style="gap:10px;margin-top:8px">${[m.h, m.a].map(t => `<div class="card tight list" style="padding:6px 10px"><div style="display:flex;align-items:center;gap:8px;font-weight:800;margin:4px 0 6px">${crest(t, 18)} ${esc(TEAMS[t][0])}</div>${squad(t).map(p => `<div style="font-size:13px;padding:3px 0;display:flex;gap:6px"><b style="width:24px;color:var(--mut)">${p.nr}</b><span style="flex:1">${esc(p.n)}</span><small style="color:var(--mut)">${p.pos}</small></div>`).join('')}</div>`).join('')}</div></details>`);
-  let poss = 0, hold = 9, lastG = -1, lastE = -1, goalT = 0;
-  const statBar = (lbl, a, b, fmtv = v => v) => { const t = a + b || 1; return `<div style="font-size:13px;margin:6px 0 2px;display:flex;justify-content:space-between"><b>${fmtv(a)}</b><span style="color:var(--mut)">${lbl}</span><b>${fmtv(b)}</b></div><div style="display:flex;height:6px;border-radius:6px;overflow:hidden;background:#ffffff12"><i style="width:${a / t * 100}%;background:${TEAMS[m.h][1]}"></i><i style="flex:1"></i><i style="width:${b / t * 100}%;background:${TEAMS[m.a][1]}"></i></div>`; };
+  let poss = 0, hold = 9, lastG = -1, lastE = -1, goalT = 0, t0 = Date.now();
+  // 🔥 Vor dem Spiel: Infos & Aufwärmen
+  { const pi = preInfo(md, m), fm = t => teamForm(t, md).map(x => `<span style="display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;font-size:11px;font-weight:900;background:${x === 'S' ? '#2a9a5a' : x === 'N' ? '#c0392b' : '#6a6a72'}">${x}</span>`).join(' ') || '<small style="color:var(--mut)">–</small>';
+    sb.insertAdjacentHTML('afterend', `<div class="card tight" id="lvPre" style="margin:0 0 10px;padding:12px 14px;border-color:#ffb84a44">
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut);flex-wrap:wrap"><span>🏟️ ${esc(pi.st)}</span><span>👥 ${NF0.format(pi.fans)} Fans</span><span>${pi.w}</span></div>
+      <div style="font-weight:800;margin:10px 0 4px;font-size:14px">Siegchancen</div><div style="display:flex;height:22px;border-radius:8px;overflow:hidden;font-size:12px;font-weight:900;text-align:center;line-height:22px">
+        <div style="width:${pi.p[0] * 100}%;background:${TEAMS[m.h][1]};color:#fff;text-shadow:0 1px 2px #000">${Math.round(pi.p[0] * 100)}%</div><div style="width:${pi.p[1] * 100}%;background:#55555d">${Math.round(pi.p[1] * 100)}%</div><div style="flex:1;background:${awayCol(m)};color:#fff;text-shadow:0 1px 2px #000">${Math.round(pi.p[2] * 100)}%</div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:13px"><div>Form: ${fm(m.h)}</div><div>${fm(m.a)}</div></div>
+      <button class="btn gold w" id="lvBet" style="margin-top:12px">🎯 Jetzt auf dieses Spiel tippen</button></div>`);
+    $('#lvBet', o).onclick = () => { o.querySelector('[data-close]')?.click(); setTimeout(() => { go('wetten'); setTimeout(() => { const b = document.querySelector('#wTabs [data-t="0"]'); if (b) b.click(); setTimeout(() => { const c = document.querySelector(`.match[data-m="${mi}"]`); if (c) { c.scrollIntoView({ block: 'center' }); c.style.boxShadow = '0 0 0 3px #f3d27a'; } }, 300); }, 400); }, 250); };
+    P.insertAdjacentHTML('beforeend', '<div class="ball" id="lvBall2" style="left:70%;top:50%;display:none"></div><div id="lvDng" style="position:absolute;inset:0;border:3px solid #ff4b4b;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;box-shadow:inset 0 0 30px #ff4b4b88"></div>'); }
+  $('.lvbar', o).insertAdjacentHTML('afterend', `<div id="lvMo" style="display:flex;align-items:center;gap:8px;margin:-6px 0 10px;font-size:12px;color:var(--mut)">${crest(m.h, 14)}<div style="flex:1;height:8px;border-radius:8px;background:#ffffff12;position:relative;overflow:hidden"><i id="lvMoI" style="position:absolute;top:0;bottom:0;left:50%;width:0;transition:all .8s"></i></div>${crest(m.a, 14)}</div>`);
+  const statBar = (lbl, a, b, fmtv = v => v) => { const t = a + b || 1; return `<div style="font-size:13px;margin:6px 0 2px;display:flex;justify-content:space-between"><b>${fmtv(a)}</b><span style="color:var(--mut)">${lbl}</span><b>${fmtv(b)}</b></div><div style="display:flex;height:6px;border-radius:6px;overflow:hidden;background:#ffffff12"><i style="width:${a / t * 100}%;background:${TEAMS[m.h][1]}"></i><i style="flex:1"></i><i style="width:${b / t * 100}%;background:${awayCol(m)}"></i></div>`; };
   const step = () => {
     if (!o.isConnected) return clearInterval(iv); const now = Date.now(), sc = scoreAt(md, m, now), still = sc.pre || sc.fin, cur = sc.pre ? 0 : sc.fin ? 90 : sc.min;
     const seen = EV.filter(e => !sc.pre && e.m <= cur), goals = seen.filter(e => e.k === 'goal');
-    const ball = $('#lvBall', o), tag = $('#lvTag', o);
+    const ball = $('#lvBall', o), tag = $('#lvTag', o), b2 = $('#lvBall2', o), pre = $('#lvPre', o);
+    if (pre) pre.style.display = sc.pre ? '' : 'none'; $('#lvMo', o).style.visibility = sc.pre ? 'hidden' : '';
+    if (sc.pre) { // 🔥 Aufwärmen: beide Teams in ihrer Hälfte, joggen & passen
+      const tt = (now - t0) / 1000, left = Math.ceil(-sc.el / 1000); b2.style.display = '';
+      dots.forEach(p => { const ph = p.k * 1.7 + p.side * 3; p.x = p.bx + Math.sin(tt * .9 + ph) * (p.k === 0 ? 2 : 5); p.y = p.by + Math.cos(tt * .7 + ph) * 6; if (p.side === 0) p.x = Math.min(47, p.x); else p.x = Math.max(53, p.x); p.d.style.left = p.x + '%'; p.d.style.top = p.y + '%'; });
+      const h = dots.filter(p => p.side === 0 && p.k > 0), a = dots.filter(p => p.side === 1 && p.k > 0), ph1 = h[Math.floor(Math.random() * h.length)], pa = a[Math.floor(Math.random() * a.length)];
+      ball.style.left = ph1.x + 1 + '%'; ball.style.top = ph1.y + 1 + '%'; b2.style.left = pa.x - 1 + '%'; b2.style.top = pa.y + 1 + '%';
+      tag.textContent = `🔥 Aufwärmen · Anpfiff in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      $('#lvSt', o).style.display = 'none';
+      if (left <= 5 && left > 0) { const G = $('#lvG', o); G.innerHTML = `<div style="text-align:center;font-size:80px">${left}</div>`; G.classList.add('on'); try { SND.tick(); } catch (e) { } } else $('#lvG', o).classList.remove('on');
+      if (seen.length !== lastE || lastE === -1) { lastE = seen.length; $('#lvT2', o).innerHTML = `<div class="empty">🔥 Die Teams wärmen sich auf – Anpfiff in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</div>`; }
+      const my = $('#lvMy', o); if (my) my.innerHTML = `<div style="font-weight:800;margin-bottom:4px">🎟️ Deine Wetten auf dieses Spiel</div>` + B.map(b => { const sl = b.sels.find(x => x.mi === mi); return `<div style="display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-top:1px solid var(--line)"><span>${MK[sl.mk]}${b.sels.length > 1 ? ' <small style="color:var(--mut)">(Kombi)</small>' : ''}</span><span>${fmt(b.stake)} → <b style="color:#f3d27a">${fmt(r2(b.stake * b.odd))}</b></span></div>`; }).join('');
+      return; }
+    if (b2) b2.style.display = 'none'; $('#lvSt', o).style.display = '';
+    if (lastE === 0 && !sc.fin && sc.min < 3) { const G = $('#lvG', o); if (!o._kick) { o._kick = 1; G.innerHTML = '<div style="text-align:center">ANPFIFF!</div>'; G.classList.add('on'); try { SND.big(); } catch (e) { } setTimeout(() => G.classList.remove('on'), 1400); } }
+    { const dz = EV.find(e => e.m > cur && e.m <= cur + 2 && ['goal', 'chance', 'save'].includes(e.k)), D = $('#lvDng', o); if (D) D.style.opacity = !still && dz ? (Math.sin(now / 150) > 0 ? 1 : .4) : 0;
+      const mo = $('#lvMoI', o); if (mo) { const w = still ? 0 : 18 + Math.random() * 22 + (dz ? 15 : 0); mo.style.width = w + '%'; mo.style.left = poss ? '50%' : (50 - w) + '%'; mo.style.background = poss ? awayCol(m) : TEAMS[m.h][1]; }
+      if (dz && !still && !o._dz) { o._dz = dz; tag.textContent = '⚠️ GEFAHR!'; } if (!dz) o._dz = null; }
     if (lastG >= 0 && goals.length > lastG && !sc.fin) { const g = goals[goals.length - 1], gx = g.s ? 2 : 98; ball.style.left = gx + '%'; ball.style.top = (46 + Math.random() * 8) + '%'; const N = $(g.s ? '#lvNetL' : '#lvNetR', o); if (N) { N.style.transform = `scaleX(1.8)`; setTimeout(() => N.style.transform = '', 400); }
       const G = $('#lvG', o); setTimeout(() => { G.innerHTML = `<div style="text-align:center">TOOOR!<div style="font-size:22px">${esc(g.p.n)}</div></div>`; G.classList.add('on'); try { SND.big(); } catch (e) { } FX.burst(70, { cols: [TEAMS[g.s ? m.a : m.h][1], TEAMS[g.s ? m.a : m.h][3] || '#fff'] }); vib([80, 40, 80]); setTimeout(() => G.classList.remove('on'), 2200); }, 500);
       goalT = now + 2600; poss = 1 - g.s; hold = 5 + Math.floor(Math.random() * 4); }
