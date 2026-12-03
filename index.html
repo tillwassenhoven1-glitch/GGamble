@@ -1789,7 +1789,7 @@ async function doSpin() {
   const allIn = !free && MS.allIn && !m.rb;
   const gift = !free && !m.rb && S.gspin && S.gspin.n > 0; // 🎁 geschenkte Gratis-Drehs
   if (gift) stake = S.gspin.st;
-  else if (allIn) { stake = r2(maxBtnStake()); if (stake <= 0) { toast('Max-Einsatz geht nur mit Guthaben im Plus.', 'bad'); SND.err(); return; } }
+  else if (allIn) { stake = r2(MS.stakeOv || maxBtnStake()); if (stake <= 0) { toast('Max-Einsatz geht nur mit Guthaben im Plus.', 'bad'); SND.err(); return; } }
   if (free) { S.fsRun = MS.fs - 1 > 0 ? { mi: m.i, fs: MS.fs - 1, n: MS.fsN, st: MS.fsStake, w: MS.fsWin } : null; persist(); } // Freispiel gilt als verbraucht, sobald es startet
   const shown = { bal: S.bal, here: MS.here };
   MS.busy = true;
@@ -8498,7 +8498,7 @@ function triDraw(el, g, win) {
   const R = g.length, cw = (parseFloat(el.style.width) || 260) - 24 - 12 - (R - 1) * 5, h = Math.max(30, Math.round(cw / R * (R === 5 ? 1 : .82)));
   $$('.tc', el).forEach((c, x) => { c.innerHTML = g[x].map((sym, y) => `<div class="cell ${LOW.includes(sym) ? 'L' : ''}${win && win.has(x + ':' + y) ? ' win' : ''}" style="height:${h}px;font-size:${Math.round(h * .6)}px">${symHTML(sym)}</div>`).join(''); });
 }
-function triOff(msg) { if (!MS) return; MS.tri = false; ['L', 'R'].forEach(k => { const el = document.getElementById('tri' + k); if (el) el.remove(); }); const b = $('#mTri', MS.f); if (b) b.classList.remove('on'); if (msg) toast(msg, 'bad', 3500); }
+function triOff(msg) { if (!MS) return; MS.tri = false; setTimeout(() => MS && MS.upd && MS.upd(), 0); ['L', 'R'].forEach(k => { const el = document.getElementById('tri' + k); if (el) el.remove(); }); const b = $('#mTri', MS.f); if (b) b.classList.remove('on'); if (msg) toast(msg, 'bad', 3500); }
 async function triSpin(el, stake) {
   const m = MS.m; if (!bet(stake, m.n)) return null;
   MS.here = r2(MS.here - stake); S.st.spins++; S.st.rounds++; taskProg('spins', 1);
@@ -8519,22 +8519,28 @@ async function triSpin(el, stake) {
 { const D0 = doSpin; doSpin = async () => {
   if (!MS || MS.busy) return D0();
   const m = MS.m, tri = MS.tri && MS.fs === 0 && !m.rb && !(S.gspin && S.gspin.n > 0);
-  if (!tri) return D0();
-  if (MS.allIn) { toast('🎰 ×3 geht nicht zusammen mit „Max“', 'bad'); return; }
-  const stake = STAKES[S.stakeI];
-  if (S.bal < stake * 3 - 1e-9) { toast(`Für 3 Automaten brauchst du ${fmt(stake * 3)} (3× Einsatz)`, 'bad'); return; }
-  const main = D0(); const els = ['L', 'R'].map(k => document.getElementById('tri' + k)).filter(Boolean);
+  if (!tri) { if (MS.allIn && MS.half && MS.fs === 0 && !m.rb) { MS.stakeOv = r2(maxBtnStake() / 2); const p = D0(); MS.stakeOv = 0; return p; } return D0(); }
+  let stake = STAKES[S.stakeI];
+  if (MS.allIn) { stake = r2(maxBtnStake() * (MS.half ? .5 : 1) / 3); if (stake < .01) { toast('Max geht nur mit Guthaben im Plus.', 'bad'); return; } } // Max bzw. ½ Max wird auf alle 3 Automaten aufgeteilt
+  else if (S.bal < stake * 3 - 1e-9) { toast(`Für 3 Automaten brauchst du ${fmt(stake * 3)} (3× Einsatz)`, 'bad'); return; }
+  if (MS.allIn) MS.stakeOv = stake;
+  const main = D0(); MS.stakeOv = 0; const els = ['L', 'R'].map(k => document.getElementById('tri' + k)).filter(Boolean);
   const res = await Promise.all([main, ...els.map(el => triSpin(el, stake))]);
   if (MS && MS.fs === 0 && res.slice(1).some(r => r && r.ev && r.ev.fs)) { MS.fsStake = stake; MS.fsN = 10; MS.fsWin = 0; MS.fs = 10; flash(); SND.big(); toast('🎉 10 FREISPIELE (von einem Seiten-Automaten)! Alle Gewinne ×2', 'good', 3000); }
   if (MS) { save(); hdr(); MS.upd && MS.upd(); }
 }; }
 { const O0 = openMachine; openMachine = i => { O0(i); try {
   const m = MS.m, side = $('.side', MS.f); if (!side) return;
-  side.insertAdjacentHTML('afterend', `<div class="mxrow"><button id="mTurbo" class="${S.turbo ? 'on' : ''}">⚡ Turbo</button>${m.rb ? '' : '<button id="mTri">🎰 ×3 Automaten</button>'}</div>`);
+  side.insertAdjacentHTML('afterend', `<div class="mxrow"><button id="mTurbo" class="${S.turbo ? 'on' : ''}">⚡ Turbo</button>${m.rb ? '' : '<button id="mHalf">½ Max</button><button id="mTri">🎰 ×3</button>'}</div>`);
+  const hb = $('#mHalf', MS.f), ab = $('#mAll', MS.f);
+  if (hb) hb.onclick = () => { if (MS.busy) return; if (MS.allIn && MS.half) { MS.allIn = S.maxOn = false; MS.half = false; } else { MS.allIn = true; MS.half = true; } SND.click(); MS.upd(); };
+  if (ab) { const A0 = ab.onclick; ab.onclick = e => { if (MS.half && MS.allIn) { MS.half = false; MS.upd(); SND.click(); return; } MS.half = false; A0(e); MS.upd(); }; }
+  { const U0 = MS.upd; MS.upd = () => { U0(); try { const st = $('#mStake', MS.f); if (MS.allIn && !MS.m.rb && !(S.gspin && S.gspin.n > 0)) { const M = maxBtnStake() * (MS.half ? .5 : 1); st.textContent = MS.tri ? `3× ${fmt(r2(M / 3))}` : (MS.half ? '½ MAX ' : 'MAX ') + fmt(r2(M)); }
+    if (ab) ab.classList.toggle('on', MS.allIn && !MS.half); if (hb) hb.classList.toggle('on', MS.allIn && !!MS.half); } catch (e) { } }; MS.upd(); }
   $('#mTurbo', MS.f).onclick = e => { S.turbo = !S.turbo; save(); e.currentTarget.classList.toggle('on', S.turbo); SND.click(); toast(S.turbo ? '⚡ Turbo an – Walzen stoppen sofort' : 'Turbo aus', 'good', 1400); };
   const tb = $('#mTri', MS.f); if (tb) tb.onclick = () => { if (MS.busy) return; if (MS.tri) { triOff(); toast('🎰 Nur noch 1 Automat'); return; }
     const cab = $('.cab', MS.f).getBoundingClientRect(); if (Math.min(cab.left, innerWidth - cab.right) < 218) return toast('🎰 ×3 geht nur auf großen Bildschirmen (z. B. iPad quer)', 'bad', 3500);
-    MS.tri = true; tb.classList.add('on'); triBuild(); SND.click(); toast(`🎰 3 Automaten! Jeder Dreh kostet 3× Einsatz (${fmt(STAKES[S.stakeI] * 3)})`, 'good', 3000); };
+    MS.tri = true; tb.classList.add('on'); triBuild(); SND.click(); MS.upd(); toast(MS.allIn ? '🎰 3 Automaten! Dein Max-Einsatz wird auf alle 3 aufgeteilt' : `🎰 3 Automaten! Jeder Dreh kostet 3× Einsatz (${fmt(STAKES[S.stakeI] * 3)})`, 'good', 3000); };
 } catch (e) { } }; }
 addEventListener('resize', () => { try { triPlace(); } catch (e) { } });
 setInterval(() => { try { if (MS && MS.tri) triPlace(); } catch (e) { } }, 800);
