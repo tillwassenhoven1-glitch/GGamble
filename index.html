@@ -985,7 +985,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '0.2.7';
+const VERSION = '0.2.9';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -8657,8 +8657,10 @@ function tourMe() { if (!S.tour || S.tour.k !== weekKey()) { if (S.tour && S.tou
 const TOUR_PR = [[1, 1, 100000, '🥇 Platz 1', 6, 'Titel „Turnier-Champion“'], [2, 2, 60000, '🥈 Platz 2', 6], [3, 3, 40000, '🥉 Platz 3', 4], [4, 5, 20000, '🏅 Top 5', 4], [6, 10, 10000, '🎖️ Top 10', 2]];
 const tourPr = rank => TOUR_PR.find(p => rank >= p[0] && rank <= p[1]);
 const tourPrize = rank => (TOUR_PR.find(p => rank >= p[0] && rank <= p[1]) || [])[2] || 0;
+let TR_Q = null;
 async function tourRows() {
-  let L = []; try { L = (await snapDocs()).filter(d => d.trk === weekKey() && +d.tr > 0 && d.id !== S.lbId && String(d.name || '').toLowerCase() !== meKey() && !(typeof lbhHas === 'function' && lbhHas(d.name))).map(d => ({ n: d.disp || d.name, name: d.name, x: +d.tr })); } catch (e) { }
+  let L = []; try { if (!TR_Q || Date.now() - TR_Q.t > 90000) TR_Q = { t: Date.now(), d: await fsQuery0({ from: [{ collectionId: 'rang' }], where: { fieldFilter: { field: { fieldPath: 'trk' }, op: 'EQUAL', value: fstr(weekKey()) } }, limit: 100 }) };
+    L = TR_Q.d.filter(d => d.trk === weekKey() && +d.tr > 0 && d.id !== S.lbId && String(d.name || '').toLowerCase() !== meKey() && !(typeof lbhHas === 'function' && lbhHas(d.name))).map(d => ({ n: d.disp || d.name, name: d.name, x: +d.tr })); } catch (e) { }
   L.push({ n: S.disp, name: S.name, x: tourMe().b || 0, me: 1 }); return L.sort((a, b) => b.x - a.x || (b.me ? 1 : 0) - (a.me ? 1 : 0));
 }
 let TOUR_C = null;
@@ -8857,7 +8859,7 @@ async function tourClaim() {
   if (Date.now() - S.tourWk.t < 20 * 60000) return; // kurz warten, bis alle ihren Stand gemeldet haben
   const my = S.tourP && S.tourP.k === LW ? +S.tourP.b || 0 : 0;
   if (!(my > 0)) { S.tourGot[LW] = 0; save(); return; }
-  let docs; try { docs = await snapDocs(); } catch (e) { return; } if (typeof SNAP_STALE !== 'undefined' && SNAP_STALE) return;
+  let docs; try { const q = (f) => fsQuery0({ from: [{ collectionId: 'rang' }], where: { fieldFilter: { field: { fieldPath: f }, op: 'EQUAL', value: fstr(LW) } }, limit: 200 }); const [x, y] = await Promise.all([q('trk'), q('tpk')]); const mp = new Map(); [...x, ...y].forEach(d => mp.set(d.id, d)); docs = [...mp.values()]; } catch (e) { return; }
   const vals = docs.filter(d => d.id !== S.lbId && !(typeof lbhHas === 'function' && lbhHas(d.name))).map(d => d.trk === LW ? +d.tr || 0 : d.tpk === LW ? +d.tp || 0 : 0).filter(v => v > 0);
   const rank = 1 + vals.filter(v => v > my).length, pr = tourPr(rank); S.tourGot[LW] = rank; save();
   if (!pr) return;
@@ -8996,13 +8998,22 @@ const EV_TXT = { chance: (e, T) => `💨 Großchance für ${T} – <b>${esc(e.p.
       if (still) { ball.style.left = '50%'; ball.style.top = '50%'; }
       else { const ne = EV.find(e => e.m > cur && e.m <= cur + 3 && e.k !== 'ht' && e.k !== 'ft'); if (ne && Math.random() < .5) poss = ne.s; else if (Math.random() < .22) poss = 1 - poss;
         const atk = ne && ne.s === poss && (ne.k === 'goal' || ne.k === 'chance' || ne.k === 'save');
-        const cand = dots.filter(p => p.side === poss && p.k > 0 && (!atk || p.k >= 5)); const p = cand[Math.floor(Math.random() * cand.length)]; hold = p.k;
-        ball.style.left = (p.x + (poss ? -2 : 2)) + '%'; ball.style.top = (p.y + 2) + '%'; tag.textContent = `${TEAMS[poss ? m.a : m.h][4] || ''} · ${squad(poss ? m.a : m.h)[p.k].n}`; } }
+        const dir = poss ? -1 : 1, H0 = dots.find(p => p.side === poss && p.k === hold) || dots.find(p => p.side === poss && p.k === 9); // gezielt passen: meist nach vorne zum freien Mitspieler
+        const cand = dots.filter(p => p.side === poss && p.k > 0 && p !== H0 && (!atk || p.k >= 5)).map(p => ({ p, v: (p.x - H0.x) * dir * (atk ? 1.6 : .8) - Math.hypot(p.x - H0.x, p.y - H0.y) * .35 + Math.random() * 14 })).sort((a, b) => b.v - a.v);
+        const p = (cand[0] || { p: H0 }).p; hold = p.k;
+        ball.style.left = (p.x + dir * 1.5) + '%'; ball.style.top = (p.y + 1) + '%'; tag.textContent = `${TEAMS[poss ? m.a : m.h][4] || ''} · ${squad(poss ? m.a : m.h)[p.k].n}`; } }
     if (still) tag.textContent = sc.pre ? 'Gleich geht\'s los' : 'Abpfiff';
     const bx = parseFloat(ball.style.left) || 50, by = parseFloat(ball.style.top) || 50;
-    dots.forEach(p => { const atkSide = p.side === poss, push = still ? 0 : (atkSide ? 10 : -6) * (p.side ? -1 : 1), pull = still ? 0 : (p.k === 0 ? .05 : .28);
-      p.x = Math.max(2, Math.min(98, p.bx + push * (p.k === 0 ? 0 : 1) + (bx - 50) * pull + (still ? 0 : (Math.random() - .5) * 5))); p.y = Math.max(4, Math.min(96, p.by + (by - p.by) * (still ? 0 : p.k === 0 ? .2 : .25) + (still ? 0 : (Math.random() - .5) * 5)));
-      p.d.style.left = p.x + '%'; p.d.style.top = p.y + '%'; });
+    { const shift = still ? 0 : Math.max(-22, Math.min(22, (bx - 50) * .55)), dfd = dots.filter(p => p.side !== poss && p.k > 0).sort((a, b) => Math.hypot(a.x - bx, a.y - by) - Math.hypot(b.x - bx, b.y - by)).slice(0, 2);
+    dots.forEach(p => { const d = p.side ? -1 : 1, atkSide = p.side === poss; let tx, ty; // Mannschaft verschiebt als Block, Verteidiger halten die Linie, zwei Spieler pressen
+      if (still) { tx = p.bx; ty = p.by; }
+      else if (p.k === 0) { tx = p.bx + shift * .08; ty = 50 + (by - 50) * .3; }
+      else if (atkSide && p.k === hold) { tx = bx - d * 1.5; ty = by - 1; }
+      else if (!atkSide && dfd.includes(p)) { tx = bx - d * 3; ty = by + (p.by > 50 ? 3 : -3); }
+      else { tx = p.bx + shift + (atkSide ? (p.k >= 9 ? 14 : p.k >= 5 ? 9 : 4) : (p.k <= 4 ? -2 : -6)) * d; ty = p.by + (by - 50) * (p.k <= 4 ? .2 : .35); }
+      p.x = Math.max(2, Math.min(98, p.x + (tx - p.x) * .7 + (still ? 0 : (Math.random() - .5) * 1.2))); p.y = Math.max(4, Math.min(96, p.y + (ty - p.y) * .7 + (still ? 0 : (Math.random() - .5) * 1.2)));
+      p.d.style.left = p.x + '%'; p.d.style.top = p.y + '%'; }); }
+
     // Statistik
     const cnt = (k, s) => seen.filter(e => (Array.isArray(k) ? k.includes(e.k) : e.k === k) && e.s === s).length, sh = TEAMS[m.h][2], sa = TEAMS[m.a][2];
     const bp = still && sc.pre ? 50 : Math.round(Math.max(30, Math.min(70, sh / (sh + sa) * 100 + Math.sin(cur / 7) * 4)));
@@ -9075,6 +9086,18 @@ function openWetHelp() { document.querySelectorAll('.ov').forEach(o => o.close ?
 .lvp.p3 .post{position:absolute;width:3px;height:22px;margin-left:-1.5px;background:#fff;transform-origin:50% 100%;transform:translateY(-100%) rotateX(-52deg);box-shadow:0 0 4px #fff8}
 .lv3 .goalfx{position:absolute;inset:0;z-index:5;display:grid;place-items:center;font-size:60px;font-weight:900;color:#fff;text-shadow:0 0 20px #000,0 0 40px #f3d27a;background:#0007;opacity:0;pointer-events:none;transition:opacity .3s}.lv3 .goalfx.on{opacity:1}
 .lv3 #lvTag{position:absolute;left:8px;top:8px;z-index:6}`; document.head.appendChild(st); })();
+
+/* 🏆 Bestenliste-Reiter „Turnier“: eigene, zuverlässige Liste (direkt aus der Rangliste, nicht aus dem Zwischenspeicher) */
+{ const R0 = renderRang2; renderRang2 = async (el, ...a) => { const r = await R0(el, ...a); try { if (RG_TABS[rgTab] && RG_TABS[rgTab][1] === 'tr') await tourTab(el); } catch (e) { } return r; }; PAGES.rang = renderRang2; }
+async function tourTab(el) {
+  const body = $('#rgBody', el); if (!body) return; body.innerHTML = '<div class="empty">Lade Turnier …</div>';
+  const L = await tourRows(), m = tourM(); if (!body.isConnected) return; const meI = L.findIndex(r => r.me);
+  body.innerHTML = `<p class="hint" style="margin-top:-6px">🏆 Wochen-Turnier am <b>${esc(m.n)}</b> (ab Level 3): höchster Gewinn-Multiplikator · noch ${wkLeft()} · Preise automatisch am Montag</p>
+    <div class="card tight list rl">${L.slice(0, 25).map((r, i) => `<div class="it ${r.me ? 'me' : ''}"><span class="rn">${['🥇', '🥈', '🥉'][i] || i + 1}</span><div class="who"><b>${esc(r.n)}${r.me ? ' <small style="color:var(--mut)">(du)</small>' : ''}</b><small>@${esc(r.name)}${r.x && tourPrize(i + 1) ? ` · <span style="color:#f3d27a">${fmt(tourPrize(i + 1))}</span>` : ''}</small></div><span class="w num">${r.x ? xfN(r.x) + '×' : '–'}</span></div>`).join('')}</div>
+    ${meI >= 25 ? `<div class="card tight list rl" style="margin-top:8px"><div class="it me"><span class="rn">${meI + 1}</span><div class="who"><b>${esc(S.disp)} (du)</b></div><span class="w num">${L[meI].x ? xfN(L[meI].x) + '×' : '–'}</span></div></div>` : ''}
+    <button class="btn gold w" id="tTabPlay" style="margin-top:12px">🎰 ${esc(m.n)} spielen</button>`;
+  $('#tTabPlay', el).onclick = () => { if (isLockedM(m)) return toast(`🔒 Ab Level ${m.lvl}`, 'bad'); openMachine(tourMi()); };
+}
 </script>
 </body>
 </html>
