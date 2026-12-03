@@ -972,7 +972,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '0.0.0';
+const VERSION = '0.0.1';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -1837,7 +1837,8 @@ async function doSpin() {
   // 🧢 Gewinn-Deckel: höchstens ×100 pro Dreh, Freispiel-Serie insgesamt höchstens ×250
   if (!rb100 && win > stake * WIN_CAP) { const f = stake * WIN_CAP / win; best.ev.wins = best.ev.wins.map(w => ({ ...w, w: w.w * f })); win = stake * WIN_CAP; }
   if (free && MS.fsWin + win > stake * FS_CAP) win = Math.max(0, stake * FS_CAP - MS.fsWin);
-  const rbDrop = m.rb && !free && (S.st.rbSpins = (S.st.rbSpins || 0) + 1) > 200 && crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 < RB_CH; // erst ab dem 201. eigenen Dreh – kein Treffer „beim ersten Versuch“
+  const rbForce = m.rb && !free && !!S.rbForce; if (rbForce) { S.rbForce = 0; save(); } // 🎯 Admin: „beim nächsten Dreh finden“
+  const rbDrop = rbForce || m.rb && !free && (S.st.rbSpins = (S.st.rbSpins || 0) + 1) > 200 && crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 < RB_CH; // erst ab dem 201. eigenen Dreh – kein Treffer „beim ersten Versuch“
   if (best.ev.wins.length) { showWins(best.ev.wins); const cb = $('.cab', MS.f); cb.classList.add('winning'); setTimeout(() => cb && cb.classList.remove('winning'), 2600); }
   win = r2(win + jackpot);
   if (free) MS.fsWin = r2(MS.fsWin + win);
@@ -3631,7 +3632,7 @@ function cheatHTML() {
   ${G('👥', 'Spieler', B('gift', '🎁 Geben / Sperren') + B('bdg', '🏅 Abzeichen') + B('lbh', '🙈 Bestenliste-Sperre') + B('nbs', '🚫 Verbotene Namen sperren') + B('ref', '🔗 Einladungen') + B('stat', '📊 Statistik'), true)}
   ${G('📢', 'Nachrichten & Events', B('bc', '📢 Nachricht an alle') + B('poll', '📊 Umfragen') + B('lh', '🌟 Glücksstunde starten') + B('tix', '🎟️ Tickets'))}
   ${G('🧪', 'Beta & Server', B('beta', '🧪 Beta-Schlüssel') + B('mt', '🛠️ Wartung') + B('fbm', '📦 Daten umziehen'))}
-  ${G('🎮', 'Mein Konto (Cheats)', CHEATS.filter(([k]) => k !== 'off').map(([k, n]) => B(k, n, 'gold')).join('') + B('p100', '🌈 ×100-Trank für mich', 'gold') + (isOwner(S.lbId) ? B('own', `👑 Besitzer-Abzeichen: ${S.owner ? 'AN' : 'AUS'}`, S.owner ? 'gold' : 'dark') : ''))}
+  ${G('🎮', 'Mein Konto (Cheats)', CHEATS.filter(([k]) => k !== 'off').map(([k, n]) => B(k, n, 'gold')).join('') + B('p100', '🌈 ×100-Trank für mich', 'gold') + B('n100', S.rbForce ? '🎯 ×100 beim nächsten Dreh: AKTIV' : '🎯 ×100 beim nächsten Dreh finden', S.rbForce ? 'gold' : 'dark') + (isOwner(S.lbId) ? B('own', `👑 Besitzer-Abzeichen: ${S.owner ? 'AN' : 'AUS'}`, S.owner ? 'gold' : 'dark') : ''))}
   <div style="margin-top:4px">${B('off', '🔒 Menü ausblenden', 'dark')}</div>`;
 }
 function doCheat(k) {
@@ -3670,6 +3671,12 @@ function doCheat(k) {
       if (!await confirmBox('Letzte Bestätigung!', 'Jetzt 1× Glückstrank ×100 in dein Inventar legen?', 'Ja, geben (3/3)', true)) return;
       S.pot[100] = (S.pot[100] || 0) + 1; save(); SND.big(); FX.burst(160, { cols: ['#ff5a5a', '#ffb84a', '#ffe14a', '#5ad86a', '#4ab0ff', '#b06aff'] });
       toast(`🌈 Glückstrank ×100 erhalten (du hast jetzt ${S.pot[100]}) – trinken im Glückslabor (Minispiele)`, 'good', 5000); if (curPage === 'spiele') go('spiele', true); })(); return; }
+  else if (k === 'n100') { (async () => { // 3× bestätigen
+      if (S.rbForce) { S.rbForce = 0; save(); toast('🎯 Abgebrochen – kein erzwungener ×100-Fund mehr'); if (typeof cheatRefresh === 'function') cheatRefresh(); return; }
+      if (!await confirmBox('🎯 ×100 beim nächsten Dreh?', 'Beim nächsten Dreh am <b>Regenbogen-Rausch</b>-Automaten findest du den 🌈 Glückstrank ×100 – mit der echten Fund-Animation.', 'Ja (1/3)')) return;
+      if (!await confirmBox('Wirklich sicher?', 'Im Live-Feed sehen dann alle, dass du ihn gefunden hast.', 'Ja (2/3)', true)) return;
+      if (!await confirmBox('Letzte Bestätigung!', 'Jetzt scharf schalten? (Nochmal hier antippen = abbrechen)', 'Ja, scharf schalten (3/3)', true)) return;
+      S.rbForce = 1; save(); SND.coin(); toast('🎯 Scharf! Dreh jetzt 1× am 🌈 Regenbogen-Rausch-Automaten', 'good', 5000); })(); return; }
   else if (k === 'own') { if (!isOwner(S.lbId) && !ADM_KEY) return toast('Dein Konto ist nicht als Besitzer erkannt – nutz „🏅 Abzeichen vergeben“ und gib dir 👑 Besitzer.', 'bad', 5000); S.owner = !S.owner; save(); pushScore(true); SND.win(); toast(S.owner ? '👑 Besitzer-Abzeichen aktiviert' : 'Besitzer-Abzeichen deaktiviert', 'good', 1600); return; }
   else if (k === 'moff') { S.mod = false; toast('Admin-Menü ausgeblendet'); save(); return; }
   else if (k === 'off') { S.cheat = false; toast('Cheats ausgeblendet'); save(); return; }
