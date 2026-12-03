@@ -972,7 +972,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '0.0.1';
+const VERSION = '0.0.2';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -1858,7 +1858,7 @@ async function doSpin() {
     FX.burst(90);
   }
   if (rbDrop) {
-    S.pot[100] = (S.pot[100] || 0) + 1; S.st.rb100 = (S.st.rb100 || 0) + 1; save(); flash(); SND.big(); vib([100, 50, 100, 50, 200]);
+    S.pot[100] = (S.pot[100] || 0) + 1; S.st.rb100 = (S.st.rb100 || 0) + 1; save(); try { await rb100Anim(); } catch (e) { } flash(); SND.big(); vib([100, 50, 100, 50, 200]);
     FX.burst(200, { cols: ['#ff5a5a', '#ffb84a', '#ffe14a', '#5ad86a', '#4ab0ff', '#b06aff'] }); FX.rain(160, 3000);
     await new Promise(res => { const o = sheet(`<div style="text-align:center"><div style="font-size:90px">🌈🧪</div><h2 style="font-size:34px;background:linear-gradient(90deg,#ff5a5a,#ffb84a,#ffe14a,#5ad86a,#4ab0ff,#b06aff);-webkit-background-clip:text;background-clip:text;color:transparent">GLÜCKSTRANK ×100!</h2>
       <p class="hint" style="font-size:18px">Unfassbar – die Chance war <b>1 : 100.000</b>! Er gibt dir <b>100-fach Glück für ${POT_R[100]} Drehs</b> – an jedem Automaten, bei jedem Einsatz, ohne Gewinn-Deckel. Trinken: bunter Knopf am Regenbogen-Rausch-Automaten oder im Glückslabor.</p><button class="btn white w" data-close>Wow! 🌈</button></div>`, { center: true, onClose: res }); });
@@ -8368,6 +8368,79 @@ function adOpen(a) {
 // 📱 Schmale Bildschirme: Anzeige als Karte in der Spielhalle
 { const H = PAGES.halle; PAGES.halle = el => { H(el); try { const a = adNow(), m = document.getElementById('main'); if (!a || !m) return; const r = m.getBoundingClientRect(); if (Math.min(r.left, innerWidth - r.right) >= 170) return;
   const t = $('.halle-top', el); if (!t) return; t.insertAdjacentHTML('afterend', `<div class="adCard" id="adCard"><img src="${a.img}" alt="${esc(a.alt)}"><span class="adl">Anzeige</span></div>`); $('#adCard', el).onclick = () => adOpen(a); } catch (e) { } }; }
+
+/* ================= 🌈 Riesen-Animation: Glückstrank ×100 gefunden (wie Wiedergeburt, nur in Regenbogen) ================= */
+function rb100Anim() {
+  return new Promise(done => {
+    const RC = ['255,90,90', '255,184,74', '255,225,74', '90,216,106', '74,176,255', '176,106,255'];
+    const st = document.createElement('style'); st.dataset.dyn = '1'; st.textContent = `
+#rbFx{position:fixed;inset:0;z-index:100000;background:#000;overflow:hidden;color:#fff;display:flex;align-items:center;justify-content:center;animation:rxIn .5s ease}
+@keyframes rxIn{from{opacity:0}}
+#rbFx canvas{position:absolute;inset:0;width:100%;height:100%}
+#rbFx .oddx{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:clamp(30px,9vw,88px);font-weight:900;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 30px #b06aff;transition:opacity .4s,transform .4s}
+#rbFx .oddx b{display:block;white-space:nowrap}
+#rbFx .oddx small{display:block;font-size:clamp(14px,3.6vw,22px);letter-spacing:4px;color:#c9b6ff;margin-top:6px;font-weight:800}
+#rbFx .oddx.pulse{animation:rxPulse .35s ease-in-out infinite}
+@keyframes rxPulse{50%{transform:scale(1.08)}}
+#rbFx .ring{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:7px solid;opacity:0}
+#rbFx .ring.go{animation:rxRing 1.5s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes rxRing{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(32)}}
+#rbFx .bow{position:absolute;left:50%;top:36%;width:min(90vw,700px);aspect-ratio:2/1;transform:translate(-50%,-50%);opacity:0;pointer-events:none}
+#rbFx .bow.go{animation:rxBow 1.4s ease-out forwards}
+@keyframes rxBow{0%{opacity:0;clip-path:inset(0 100% 0 0)}100%{opacity:.9;clip-path:inset(0 0 0 0)}}
+#rbFx .ptn{position:absolute;left:50%;top:115%;transform:translate(-50%,0);font-size:clamp(110px,30vw,230px);filter:drop-shadow(0 0 30px #fff) drop-shadow(0 0 70px #b06aff);opacity:0}
+#rbFx .ptn.go{animation:rxRise 2.1s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes rxRise{0%{top:115%;opacity:1;transform:translate(-50%,0) scale(.5) rotate(-30deg)}70%{top:34%;transform:translate(-50%,-50%) scale(1.2) rotate(8deg)}100%{top:36%;opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}}
+#rbFx .ptn.fly{animation:rxFloat 1.4s ease-in-out infinite,rxHue 3s linear infinite;top:36%;opacity:1;transform:translate(-50%,-50%)}
+@keyframes rxFloat{50%{transform:translate(-50%,-56%) scale(1.05) rotate(4deg)}}
+@keyframes rxHue{to{filter:drop-shadow(0 0 30px #fff) drop-shadow(0 0 70px #b06aff) hue-rotate(360deg)}}
+#rbFx .ttl{position:absolute;left:0;right:0;top:60%;text-align:center;font-size:clamp(26px,7.6vw,92px);font-weight:900;white-space:nowrap}
+#rbFx .ttl span{display:inline-block;opacity:0;filter:drop-shadow(0 0 16px rgba(255,255,255,.6))}
+#rbFx .ttl span.on{animation:rxL .5s cubic-bezier(.3,1.8,.5,1) forwards}
+@keyframes rxL{0%{opacity:0;transform:translateY(50px) scale(2.4) rotate(-14deg)}100%{opacity:1;transform:none}}
+#rbFx .sub{position:absolute;left:16px;right:16px;top:calc(60% + clamp(46px,11vw,116px));text-align:center;font-size:clamp(18px,4.6vw,30px);font-weight:800;color:#fff;opacity:0;transition:opacity .6s}
+#rbFx .sub.on{opacity:1}
+#rbFx .skip{position:absolute;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));padding:10px 16px;border-radius:999px;background:#ffffff1a;border:1px solid #ffffff33;color:#fff;font:inherit;font-weight:700}
+#rbFx.shake{animation:rxShake .5s linear}
+@keyframes rxShake{10%,50%,90%{transform:translate(-10px,5px)}30%,70%{transform:translate(10px,-5px)}}
+#rbFx .wht{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#rbFx .wht.go{animation:rxW 1s ease-out}
+@keyframes rxW{0%{opacity:0}12%{opacity:1}100%{opacity:0}}`;
+    document.head.appendChild(st);
+    const cols = ['#ff5a5a', '#ffb84a', '#ffe14a', '#5ad86a', '#4ab0ff', '#b06aff'];
+    const bow = `<svg class="bow" viewBox="0 0 200 100">${cols.map((c, i) => `<path d="M${10 + i * 7} 100 A${90 - i * 7} ${90 - i * 7} 0 0 1 ${190 - i * 7} 100" fill="none" stroke="${c}" stroke-width="7"/>`).join('')}</svg>`;
+    const o = document.createElement('div'); o.id = 'rbFx';
+    o.innerHTML = `<canvas></canvas><div class="oddx"><b class="num">1 : 1</b><small>CHANCE</small></div>${cols.map((c, i) => `<div class="ring" style="border-color:${c};box-shadow:0 0 40px ${c};animation-delay:${i * .12}s"></div>`).join('')}${bow}<div class="ptn">🧪</div>
+      <div class="ttl">${[...'GLÜCKSTRANK ×100'].map((c, i) => `<span style="color:${cols[i % 6]}">${c === ' ' ? '&nbsp;' : c}</span>`).join('')}</div>
+      <div class="sub">🌈 1 : 100.000 – 100-fach Glück für ${POT_R[100]} Drehs!</div><div class="wht"></div><button class="skip">Überspringen ›</button>`;
+    document.body.appendChild(o);
+    const cv = o.querySelector('canvas'), cx = cv.getContext('2d'); let W, H; const fit = () => { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; }; fit();
+    const P = []; let heat = .25, run = true, t0 = performance.now();
+    const add = (n, burst) => { for (let i = 0; i < n; i++) P.push({ x: burst ? W / 2 + (Math.random() - .5) * W * .1 : Math.random() * W, y: burst ? H * .45 : H + 10, vx: (Math.random() - .5) * (burst ? 22 : 1.5) * devicePixelRatio, vy: -(burst ? 4 + Math.random() * 18 : 1 + Math.random() * 3) * devicePixelRatio, r: (1 + Math.random() * 3.5) * devicePixelRatio, l: 1, d: .004 + Math.random() * .01, c: RC[Math.floor(Math.random() * 6)] }); };
+    const loop = () => { if (!run) return; cx.globalCompositeOperation = 'source-over'; cx.fillStyle = 'rgba(0,0,0,.26)'; cx.fillRect(0, 0, W, H);
+      const hue = ((performance.now() - t0) / 20) % 360, g = cx.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, H * .8); g.addColorStop(0, `hsla(${hue},85%,55%,${.14 * heat})`); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+      add(Math.round(7 * heat)); cx.globalCompositeOperation = 'lighter';
+      for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.x += p.vx + Math.sin((performance.now() - t0) / 300 + i) * .6; p.y += p.vy; p.vy += .06 * devicePixelRatio * (p.vy > 0 ? .5 : .2); p.l -= p.d; if (p.l <= 0 || p.y > H + 30) { P.splice(i, 1); continue; } cx.beginPath(); cx.fillStyle = `rgba(${p.c},${p.l})`; cx.arc(p.x, p.y, p.r, 0, 7); cx.fill(); }
+      requestAnimationFrame(loop); };
+    loop();
+    const $o = q => o.querySelector(q), T = [], at = (ms, fn) => T.push(setTimeout(fn, ms));
+    let fin = false; const end = () => { if (fin) return; fin = true; T.forEach(clearTimeout); o.style.transition = 'opacity .5s'; o.style.opacity = 0; setTimeout(() => { run = false; o.remove(); st.remove(); done(); }, 500); };
+    $o('.skip').onclick = end;
+    // 1) Chance zählt hoch: 1 : 1 → 1 : 100.000
+    at(300, () => { const b = $o('.oddx b'), t1 = performance.now(); $o('.oddx').classList.add('pulse');
+      const tick = () => { const k = Math.min(1, (performance.now() - t1) / 2200), e = Math.pow(k, 3); if (b) b.textContent = '1 : ' + Math.max(1, Math.round(100000 * e)).toLocaleString('de-DE'); heat = .25 + k * 1.3; if (Math.random() < .3) try { SND.click(); } catch (er) { } if (k < 1 && !fin) requestAnimationFrame(tick); }; tick(); vib([20, 20, 20]); });
+    // 2) Explosion
+    at(2800, () => { $o('.oddx').style.opacity = 0; $o('.oddx').style.transform = 'scale(3)'; o.classList.add('shake'); $o('.wht').classList.add('go'); o.querySelectorAll('.ring').forEach(r => r.classList.add('go')); add(320, true); try { SND.big(); } catch (e) { } vib([150, 60, 250]); heat = 2.2; });
+    // 3) Regenbogen + Trank steigt auf
+    at(3000, () => { $o('.bow').classList.add('go'); $o('.ptn').classList.add('go'); });
+    at(5100, () => { const p = $o('.ptn'); p.classList.remove('go'); p.classList.add('fly'); add(140, true); });
+    // 4) Schrift
+    at(4000, () => { o.querySelectorAll('.ttl span').forEach((sp, i) => setTimeout(() => { sp.classList.add('on'); if (i % 3 === 0) try { SND.click(); } catch (e) { } }, i * 75)); });
+    at(5500, () => { $o('.sub').classList.add('on'); try { SND.win(); } catch (e) { } add(160, true); heat = 1.4; });
+    at(6800, () => { o.classList.remove('shake'); void o.offsetWidth; o.classList.add('shake'); add(200, true); try { SND.big(); } catch (e) { } });
+    at(9000, end);
+  });
+}
 </script>
 </body>
 </html>
