@@ -9321,16 +9321,16 @@ function wartOpen() {
   wartCss(); try { save(); } catch (e) { }
   const start = Date.now(), tot = Math.max(1, WART_U - start);
   const o = document.createElement('div'); o.id = 'wartOv'; WART_EL = o;
-  o.innerHTML = `<div class="wc"><div class="cl">☁️</div><h1>&gt; GG-Cloud · automatische Wartung</h1>
-    <div class="ws">Alle Spielstände werden gerade verschlüsselt in der Cloud gesichert und die Datenbank wird optimiert. Dein Fortschritt ist sicher – bitte die Seite nicht schließen. Danach geht's automatisch weiter.</div>
+  o.innerHTML = `<div class="wc"><div class="cl">☁️</div><h1>&gt; This server is currently under maintenance</h1>
+    <div class="ws">GG-Cloud is running an automatic maintenance cycle. All save states are being encrypted and backed up to the cloud, and the database is being optimized. Your progress is safe – please do not close this page. You will be reconnected automatically once maintenance is complete.</div>
     <div class="wb"><i id="wartP"></i></div><div class="wr"><span id="wartS">sync running…</span><span>ETA <b id="wartC">--:--</b></span></div>
     <div class="wt" id="wartL"></div>
-    <div style="text-align:center;margin-top:14px"><a href="#" id="wartK" style="color:#3d5a72;font-size:11px;text-decoration:none">🔑 Zugang</a>
-    <div id="wartKF" style="display:none;margin-top:8px;gap:8px;justify-content:center"><input class="inp" id="wartKI" type="password" placeholder="Code" autocomplete="off" style="max-width:200px;font-family:inherit"><button class="btn dark" id="wartKG">OK</button></div></div></div>`;
+    <div style="text-align:center;margin-top:14px"><a href="#" id="wartK" style="color:#3d5a72;font-size:11px;text-decoration:none">🔑 Access</a>
+    <div id="wartKF" style="display:none;margin-top:8px;gap:8px;justify-content:center"><input class="inp" id="wartKI" type="password" placeholder="Access code" autocomplete="off" style="max-width:200px;font-family:inherit"><button class="btn dark" id="wartKG">OK</button></div></div></div>`;
   document.body.appendChild(o);
   $('#wartK', o).onclick = e => { e.preventDefault(); const f = $('#wartKF', o); f.style.display = 'flex'; $('#wartKI', o).focus(); };
   const tryK = async () => { const v = $('#wartKI', o).value.trim(); if (!v) return; const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))].map(b => b.toString(16).padStart(2, '0')).join('');
-    if (h === WART_H) { localStorage.setItem('gg_wartBy', WART_U); wartClose(true); toast('🔓 Zugang während der Wartung freigeschaltet', 'good'); } else { $('#wartKI', o).value = ''; toast('❌ Falscher Code', 'bad'); try { SND.err(); } catch (e) { } } };
+    if (h === WART_H) { localStorage.setItem('gg_wartBy', WART_U); wartClose(true); toast('🔓 Access granted during maintenance', 'good'); } else { $('#wartKI', o).value = ''; toast('❌ Invalid access code', 'bad'); try { SND.err(); } catch (e) { } } };
   $('#wartKG', o).onclick = tryK; $('#wartKI', o).onkeydown = e => { if (e.key === 'Enter') tryK(); };
   const L = $('#wartL', o), add = (t, c) => { const d = document.createElement('div'); if (c) d.className = c; d.textContent = '$ ' + t; L.appendChild(d); while (L.children.length > 14) L.firstChild.remove(); const cu = L.querySelector('.cur'); if (cu) cu.remove(); d.insertAdjacentHTML('beforeend', ' <span class="cur"></span>'); };
   ['ggcloud-maint --mode=auto --scope=all --verify', 'auth: service-account ggamble@cloud ✓', 'acquiring global write-lock … granted'].forEach((t, i) => add(t, i ? 'c' : 'y'));
@@ -9344,8 +9344,8 @@ function wartOpen() {
 function wartClose(quiet) {
   const o = WART_EL; if (!o) return; WART_EL = null; clearTimeout(WART_T);
   if (quiet) { o.remove(); return; }
-  try { $('#wartP', o).style.width = '100%'; $('#wartS', o).textContent = 'all shards in sync ✓'; $('#wartC', o).textContent = '0:00'; const L = $('#wartL', o); const d = document.createElement('div'); d.className = 'y'; d.textContent = '$ [ OK ] Wartung abgeschlossen – write-lock released'; L.appendChild(d); } catch (e) { }
-  setTimeout(() => { o.style.opacity = '0'; setTimeout(() => { o.remove(); toast('✅ Wartung abgeschlossen – viel Spaß!', 'good'); }, 650); }, 1800);
+  try { $('#wartP', o).style.width = '100%'; $('#wartS', o).textContent = 'all shards in sync ✓'; $('#wartC', o).textContent = '0:00'; const L = $('#wartL', o); const d = document.createElement('div'); d.className = 'y'; d.textContent = '$ [ OK ] Maintenance complete – write-lock released'; L.appendChild(d); } catch (e) { }
+  setTimeout(() => { o.style.opacity = '0'; setTimeout(() => { o.remove(); toast('✅ Maintenance complete – welcome back!', 'good'); }, 650); }, 1800);
 }
 async function wartStart(min) {
   const u = Date.now() + min * 60000;
