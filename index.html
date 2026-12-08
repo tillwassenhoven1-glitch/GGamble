@@ -3675,7 +3675,7 @@ function cheatHTML() {
   const B = (k, t, cls = 'white') => `<button class="btn ${cls} xs adb" data-ch="${k}">${t}</button>`;
   const G = (ic, t, inner, open) => `<details class="adg"${open ? ' open' : ''}><summary><span>${ic}</span><b>${t}</b><i>›</i></summary><div class="adgb">${inner}</div></details>`;
   return `<button class="btn gold w adb" data-ch="tix" style="margin-bottom:10px;font-size:17px">🎟️ Tickets ansehen</button><style>.adg{background:#151517;border:1px solid #26262c;border-radius:16px;margin-bottom:8px;overflow:hidden}.adg summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;font-size:16px}.adg summary::-webkit-details-marker{display:none}.adg summary span{font-size:20px}.adg summary b{flex:1}.adg summary i{font-style:normal;color:var(--mut);transition:transform .25s}.adg[open] summary i{transform:rotate(90deg)}.adgb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px;animation:adIn .25s ease}.adgb .adb{width:100%;justify-content:center;text-align:center;white-space:normal;line-height:1.25;min-height:44px}@keyframes adIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}</style>
-  ${G('👥', 'Spieler', B('gift', '🎁 Geben / Sperren') + B('trl', '🤡 Trolls') + B('wart', '🛠️ Wartung') + B('bdg', '🏅 Abzeichen') + B('lbh', '🙈 Bestenliste-Sperre') + B('nbs', '🚫 Verbotene Namen sperren') + B('ref', '🔗 Einladungen') + B('stat', '📊 Statistik'), true)}
+  ${G('👥', 'Spieler', B('gift', '🎁 Geben / Sperren') + B('trl', '🤡 Trolls') + B('wart', '🤖 Claude-Wartung') + B('bdg', '🏅 Abzeichen') + B('lbh', '🙈 Bestenliste-Sperre') + B('nbs', '🚫 Verbotene Namen sperren') + B('ref', '🔗 Einladungen') + B('stat', '📊 Statistik'), true)}
   ${G('📢', 'Nachrichten & Events', B('bc', '📢 Nachricht an alle') + B('poll', '📊 Umfragen') + B('lh', '🌟 Glücksstunde starten') + B('tix', '🎟️ Tickets'))}
   ${G('🧪', 'Beta & Server', B('beta', '🧪 Beta-Schlüssel') + B('mt', '🛠️ Wartung') + B('fbm', '📦 Daten umziehen'))}
   ${G('🎮', 'Mein Konto (Cheats)', CHEATS.filter(([k]) => k !== 'off').map(([k, n]) => B(k, n, 'gold')).join('') + B('p100', '🌈 ×100-Trank für mich', 'gold') + B('n100', S.rbForce ? '🎯 ×100 beim nächsten Dreh: AKTIV' : '🎯 ×100 beim nächsten Dreh finden', S.rbForce ? 'gold' : 'dark') + (isOwner(S.lbId) ? B('own', `👑 Besitzer-Abzeichen: ${S.owner ? 'AN' : 'AUS'}`, S.owner ? 'gold' : 'dark') : ''))}
@@ -9282,6 +9282,7 @@ const WART_LOG = [
   () => `dedupe save-states · sha256:${hx(16)}…`,
   () => `[ OK ] ggamble-konten/spieler/${hx(6)} committed (txn ${hx(10)})`,
   () => `compressing blobs zstd -19 · ratio ${(Math.random() * 3 + 2).toFixed(2)}x`,
+  () => `claude-agent: ${['analyzing query plans', 'optimizing indexes', 'validating save states', 'cleaning orphaned docs', 'tuning cache layer'][rn(0, 4)]} …`,
   () => `heartbeat node-${rn(1, 9)} ✓ · cpu ${rn(12, 97)}% · mem ${rn(2, 15)}.${rn(0, 9)} GB`,
   () => `migrating schema v${rn(28, 31)} → v${rn(32, 33)} … ${rn(10, 99)}%`,
   () => `[WARN] retry backoff ${rn(100, 800)} ms (429) … resolved`,
@@ -9314,15 +9315,15 @@ function wartCheck() {
 function wartBanner() {
   wartCss(); let bn = document.getElementById('wartBn');
   if (!bn) { bn = document.createElement('div'); bn.id = 'wartBn'; document.body.appendChild(bn); }
-  const l = Math.max(0, WART_U - Date.now()); bn.innerHTML = `🛠️ Wartung läuft für alle · noch ${Math.floor(l / 60000)}:${String(Math.floor(l / 1000) % 60).padStart(2, '0')} <button class="btn dark xs" id="wartBnX">Beenden</button>`;
+  const l = Math.max(0, WART_U - Date.now()); bn.innerHTML = `🤖 Claude-Wartung läuft · noch ${Math.floor(l / 60000)}:${String(Math.floor(l / 1000) % 60).padStart(2, '0')} <button class="btn dark xs" id="wartBnX">Beenden</button>`;
   $('#wartBnX', bn).onclick = () => wartStop();
 }
 function wartOpen() {
   wartCss(); try { save(); } catch (e) { }
   const start = Date.now(), tot = Math.max(1, WART_U - start);
   const o = document.createElement('div'); o.id = 'wartOv'; WART_EL = o;
-  o.innerHTML = `<div class="wc"><div class="cl">☁️</div><h1>&gt; This server is currently under maintenance</h1>
-    <div class="ws">GG-Cloud is running an automatic maintenance cycle. All save states are being encrypted and backed up to the cloud, and the database is being optimized. Your progress is safe – please do not close this page. You will be reconnected automatically once maintenance is complete.</div>
+  o.innerHTML = `<div class="wc"><div class="cl">🤖☁️</div><h1>&gt; This server is currently under maintenance</h1>
+    <div class="ws">Claude is running an automatic maintenance cycle on GG-Cloud. All save states are being encrypted and backed up to the cloud, and the database is being optimized. Your progress is safe – please do not close this page. You will be reconnected automatically once maintenance is complete.</div>
     <div class="wb"><i id="wartP"></i></div><div class="wr"><span id="wartS">sync running…</span><span>ETA <b id="wartC">--:--</b></span></div>
     <div class="wt" id="wartL"></div>
     <div style="text-align:center;margin-top:14px"><a href="#" id="wartK" style="color:#3d5a72;font-size:11px;text-decoration:none">🔑 Access</a>
@@ -9333,7 +9334,7 @@ function wartOpen() {
     if (h === WART_H) { localStorage.setItem('gg_wartBy', WART_U); wartClose(true); toast('🔓 Access granted during maintenance', 'good'); } else { $('#wartKI', o).value = ''; toast('❌ Invalid access code', 'bad'); try { SND.err(); } catch (e) { } } };
   $('#wartKG', o).onclick = tryK; $('#wartKI', o).onkeydown = e => { if (e.key === 'Enter') tryK(); };
   const L = $('#wartL', o), add = (t, c) => { const d = document.createElement('div'); if (c) d.className = c; d.textContent = '$ ' + t; L.appendChild(d); while (L.children.length > 14) L.firstChild.remove(); const cu = L.querySelector('.cur'); if (cu) cu.remove(); d.insertAdjacentHTML('beforeend', ' <span class="cur"></span>'); };
-  ['ggcloud-maint --mode=auto --scope=all --verify', 'auth: service-account ggamble@cloud ✓', 'acquiring global write-lock … granted'].forEach((t, i) => add(t, i ? 'c' : 'y'));
+  ['claude-agent maintain --mode=auto --scope=all --verify', 'auth: claude-agent@ggamble-cloud ✓', 'acquiring global write-lock … granted'].forEach((t, i) => add(t, i ? 'c' : 'y'));
   const loop = () => { if (!WART_EL) return; const r = Math.random(); add(WART_LOG[Math.floor(Math.random() * WART_LOG.length)](), r < .1 ? 'y' : r < .25 ? 'c' : ''); WART_T = setTimeout(loop, 220 + Math.random() * 900); };
   loop();
   const tick = () => { if (!WART_EL) return; const l = Math.max(0, WART_U - Date.now()), p = Math.min(99, (1 - l / Math.max(tot, WART_U - start)) * 100);
@@ -9344,14 +9345,14 @@ function wartOpen() {
 function wartClose(quiet) {
   const o = WART_EL; if (!o) return; WART_EL = null; clearTimeout(WART_T);
   if (quiet) { o.remove(); return; }
-  try { $('#wartP', o).style.width = '100%'; $('#wartS', o).textContent = 'all shards in sync ✓'; $('#wartC', o).textContent = '0:00'; const L = $('#wartL', o); const d = document.createElement('div'); d.className = 'y'; d.textContent = '$ [ OK ] Maintenance complete – write-lock released'; L.appendChild(d); } catch (e) { }
+  try { $('#wartP', o).style.width = '100%'; $('#wartS', o).textContent = 'all shards in sync ✓'; $('#wartC', o).textContent = '0:00'; const L = $('#wartL', o); const d = document.createElement('div'); d.className = 'y'; d.textContent = '$ [ OK ] claude-agent: maintenance complete – write-lock released'; L.appendChild(d); } catch (e) { }
   setTimeout(() => { o.style.opacity = '0'; setTimeout(() => { o.remove(); toast('✅ Maintenance complete – welcome back!', 'good'); }, 650); }, 1800);
 }
 async function wartStart(min) {
   const u = Date.now() + min * 60000;
   try { localStorage.setItem('gg_wartOwn', '1'); await lbhSet('f:wartung', u); } catch (e) { return toast('Konnte Wartung nicht starten: ' + esc(e.message || e), 'bad'); }
   try { await giftSend('*', 0, '', 'tl', 'wart:' + u, ''); } catch (e) { }
-  wartSetU(u); toast(`🛠️ Wartung für ${min} Min. gestartet`, 'good');
+  wartSetU(u); toast(`🤖 Claude-Wartung für ${min} Min. gestartet`, 'good');
 }
 async function wartStop() {
   try { await lbhSet('f:wartung', 0); } catch (e) { return toast('Fehler: ' + esc(e.message || e), 'bad'); }
@@ -9360,7 +9361,7 @@ async function wartStop() {
 }
 function openWart() {
   const l = WART_U > Date.now() ? WART_U - Date.now() : 0;
-  const o = sheet(`<div class="row sb"><h2>🛠️ Wartung</h2><button class="x" data-close>${icon('x')}</button></div>
+  const o = sheet(`<div class="row sb"><h2>🤖 Claude-Wartung</h2><button class="x" data-close>${icon('x')}</button></div>
     <p class="hint" style="margin-top:0">Alle Spieler sehen einen „Cloud-Wartung“-Bildschirm mit Terminal und Countdown und können solange nicht spielen. Auch Admins sind ausgesperrt – rein kommt man nur mit dem Wartungs-Code. Du selbst siehst nur oben eine kleine Leiste. Danach geht's automatisch weiter.</p>
     ${l ? `<div class="card tight" style="background:#0b1d2e;margin-bottom:12px">🟢 Läuft gerade – noch <b>${Math.ceil(l / 60000)} Min.</b></div>` : ''}
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[1, 2, 5, 10, 15, 30, 60].map(m => `<button class="btn dark" data-m="${m}">${m} Min.</button>`).join('')}<button class="btn dark" data-m="c">✏️ Eigene</button></div>
