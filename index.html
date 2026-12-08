@@ -3675,7 +3675,7 @@ function cheatHTML() {
   const B = (k, t, cls = 'white') => `<button class="btn ${cls} xs adb" data-ch="${k}">${t}</button>`;
   const G = (ic, t, inner, open) => `<details class="adg"${open ? ' open' : ''}><summary><span>${ic}</span><b>${t}</b><i>›</i></summary><div class="adgb">${inner}</div></details>`;
   return `<button class="btn gold w adb" data-ch="tix" style="margin-bottom:10px;font-size:17px">🎟️ Tickets ansehen</button><style>.adg{background:#151517;border:1px solid #26262c;border-radius:16px;margin-bottom:8px;overflow:hidden}.adg summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;font-size:16px}.adg summary::-webkit-details-marker{display:none}.adg summary span{font-size:20px}.adg summary b{flex:1}.adg summary i{font-style:normal;color:var(--mut);transition:transform .25s}.adg[open] summary i{transform:rotate(90deg)}.adgb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px;animation:adIn .25s ease}.adgb .adb{width:100%;justify-content:center;text-align:center;white-space:normal;line-height:1.25;min-height:44px}@keyframes adIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}</style>
-  ${G('👥', 'Spieler', B('gift', '🎁 Geben / Sperren') + B('trl', '🤡 Trolls') + B('bdg', '🏅 Abzeichen') + B('lbh', '🙈 Bestenliste-Sperre') + B('nbs', '🚫 Verbotene Namen sperren') + B('ref', '🔗 Einladungen') + B('stat', '📊 Statistik'), true)}
+  ${G('👥', 'Spieler', B('gift', '🎁 Geben / Sperren') + B('trl', '🤡 Trolls') + B('wart', '🛠️ Wartung') + B('bdg', '🏅 Abzeichen') + B('lbh', '🙈 Bestenliste-Sperre') + B('nbs', '🚫 Verbotene Namen sperren') + B('ref', '🔗 Einladungen') + B('stat', '📊 Statistik'), true)}
   ${G('📢', 'Nachrichten & Events', B('bc', '📢 Nachricht an alle') + B('poll', '📊 Umfragen') + B('lh', '🌟 Glücksstunde starten') + B('tix', '🎟️ Tickets'))}
   ${G('🧪', 'Beta & Server', B('beta', '🧪 Beta-Schlüssel') + B('mt', '🛠️ Wartung') + B('fbm', '📦 Daten umziehen'))}
   ${G('🎮', 'Mein Konto (Cheats)', CHEATS.filter(([k]) => k !== 'off').map(([k, n]) => B(k, n, 'gold')).join('') + B('p100', '🌈 ×100-Trank für mich', 'gold') + B('n100', S.rbForce ? '🎯 ×100 beim nächsten Dreh: AKTIV' : '🎯 ×100 beim nächsten Dreh finden', S.rbForce ? 'gold' : 'dark') + (isOwner(S.lbId) ? B('own', `👑 Besitzer-Abzeichen: ${S.owner ? 'AN' : 'AUS'}`, S.owner ? 'gold' : 'dark') : ''))}
@@ -5652,7 +5652,7 @@ async function lbhSet(name, h) {
   if (nm.startsWith('r:')) { LBH.why = LBH.why || {}; const p = nm.slice(2).split('|'); LBH.why[p[0]] = { t: whyDec(p.slice(1).join('|')), ts: g.ts }; }
 }
 function openBadges() {
-  let pick = 2;
+  let pick = 3;
   const o = sheet(`<div class="row sb"><h2>🏅 Abzeichen vergeben</h2><button class="x" data-close>${icon('x')}</button></div>
     <p class="hint" style="margin-top:0">Das Abzeichen sieht jeder neben dem Namen (Bestenliste, Profil). Nur du kannst es vergeben.</p>
     <div class="lbl2">Spielername</div><input class="inp" id="bgN" maxlength="18" placeholder="z. B. Robin" autocomplete="off" value="">
@@ -9266,6 +9266,117 @@ function loPotUpd() {
 async function plKey(n) { n = String(n || '').replace(/^@/, '').trim(); if (!n) return null; const k = n.toLowerCase();
   try { if (await nameTaken(k)) return k; } catch (e) { return k; } // bei Server-Fehler trotzdem senden
   try { const f = await frFind(n); if (f && f.k) return f.k; } catch (e) { } return null; }
+/* ================= 🛠️ Wartungs-Bildschirm (Besitzer startet, alle sehen ihn) ================= */
+let WART_U = +localStorage.getItem('gg_wart') || 0, WART_EL = null, WART_T = null;
+const wartOwn = () => ADM_ROLE === 'own' || localStorage.getItem('gg_wartOwn') === '1';
+const WART_H = 'cdee55610050b124c0d2a86d9a525fe389edd9eca985d727bf02f420dbee3a8a', wartBy = () => WART_U && +localStorage.getItem('gg_wartBy') === WART_U; // 🔑 Wartungs-Code (nur Hash)
+function wartSetU(u) { u = +u || 0; if (u && u < Date.now()) u = 0; WART_U = u; try { u ? localStorage.setItem('gg_wart', u) : localStorage.removeItem('gg_wart'); } catch (e) { } wartCheck(); }
+const WART_LOG = [
+  () => `[ OK ] snapshot firestore://ggamble-rang/rang → #${hx(8)}`,
+  () => `sync shard ${String(rn(1, 16)).padStart(2, '0')}/16 · ${(Math.random() * 3 + .2).toFixed(2)} MB · crc32 0x${hx(8).toUpperCase()}`,
+  () => `flushing write-ahead-log (WAL) seg_${hx(4)} … done`,
+  () => `verifying ECDSA-P256 signatures (${rn(120, 900)}/s) … ok`,
+  () => `rebuilding index lb_${['vermoegen', 'level', 'wochen', 'clans', 'wetten'][rn(0, 4)]} [${'█'.repeat(rn(3, 12))}${'░'.repeat(rn(1, 6))}]`,
+  () => `gc: ${rn(800, 9999).toLocaleString('de-DE')} stale docs collected`,
+  () => `replicating → eu-west${rn(1, 4)} · latency ${rn(8, 41)} ms`,
+  () => `dedupe save-states · sha256:${hx(16)}…`,
+  () => `[ OK ] ggamble-konten/spieler/${hx(6)} committed (txn ${hx(10)})`,
+  () => `compressing blobs zstd -19 · ratio ${(Math.random() * 3 + 2).toFixed(2)}x`,
+  () => `heartbeat node-${rn(1, 9)} ✓ · cpu ${rn(12, 97)}% · mem ${rn(2, 15)}.${rn(0, 9)} GB`,
+  () => `migrating schema v${rn(28, 31)} → v${rn(32, 33)} … ${rn(10, 99)}%`,
+  () => `[WARN] retry backoff ${rn(100, 800)} ms (429) … resolved`,
+  () => `checksum vault: ${rn(1000, 9999)} keys verified`,
+];
+function hx(n) { let s = ''; for (let i = 0; i < n; i++) s += '0123456789abcdef'[Math.floor(Math.random() * 16)]; return s; }
+function rn(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+function wartCss() {
+  if (document.getElementById('wartCss')) return;
+  const st = document.createElement('style'); st.id = 'wartCss'; st.dataset.dyn = '1';
+  st.textContent = `#wartOv{position:fixed;inset:0;z-index:100000;background:radial-gradient(ellipse at top,#0b1d2e,#03070c 70%);color:#cfe8ff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;font-family:ui-monospace,Menlo,Consolas,monospace;transition:opacity .6s}
+  #wartOv .wc{width:100%;max-width:560px}#wartOv h1{font-family:inherit;font-size:22px;margin:0 0 4px;color:#7fd4ff;letter-spacing:.5px}
+  #wartOv .ws{color:#8aa3b8;font-size:13px;margin-bottom:16px;line-height:1.45}#wartOv .wb{height:10px;border-radius:6px;background:#0f2537;overflow:hidden;border:1px solid #1d4562}
+  #wartOv .wb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00e0ff,#38ff9c);box-shadow:0 0 14px #00e0ff;transition:width 1s linear}
+  #wartOv .wr{display:flex;justify-content:space-between;font-size:12px;color:#6f8ba3;margin:7px 0 14px}#wartOv .wr b{color:#38ff9c;font-size:15px}
+  #wartOv .wt{height:230px;overflow:hidden;background:#02060a;border:1px solid #13324a;border-radius:10px;padding:10px 12px;font-size:11.5px;line-height:1.6;color:#5dffa8;box-shadow:inset 0 0 30px #00e0ff14}
+  #wartOv .wt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wartOv .wt .y{color:#ffd166}#wartOv .wt .c{color:#7fd4ff}
+  #wartOv .cur{display:inline-block;width:8px;height:13px;background:#5dffa8;vertical-align:-2px;animation:wBl 1s steps(1) infinite}@keyframes wBl{50%{opacity:0}}
+  #wartOv .cl{font-size:46px;margin-bottom:8px;animation:wFl 3s ease-in-out infinite}@keyframes wFl{50%{transform:translateY(-6px)}}
+  #wartBn{white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:9999;background:#0b1d2e;border:1px solid #00e0ff88;color:#7fd4ff;border-radius:12px;padding:7px 12px;font-size:13px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px #0008}`;
+  document.head.appendChild(st);
+}
+function wartCheck() {
+  const on = WART_U > Date.now();
+  if (on && wartOwn()) { wartClose(true); return wartBanner(); }
+  if (on && wartBy()) { wartClose(true); return; }
+  const bn = document.getElementById('wartBn'); if (bn && !on) bn.remove();
+  if (on && !WART_EL) wartOpen(); else if (!on && WART_EL) wartClose();
+}
+function wartBanner() {
+  wartCss(); let bn = document.getElementById('wartBn');
+  if (!bn) { bn = document.createElement('div'); bn.id = 'wartBn'; document.body.appendChild(bn); }
+  const l = Math.max(0, WART_U - Date.now()); bn.innerHTML = `🛠️ Wartung läuft für alle · noch ${Math.floor(l / 60000)}:${String(Math.floor(l / 1000) % 60).padStart(2, '0')} <button class="btn dark xs" id="wartBnX">Beenden</button>`;
+  $('#wartBnX', bn).onclick = () => wartStop();
+}
+function wartOpen() {
+  wartCss(); try { save(); } catch (e) { }
+  const start = Date.now(), tot = Math.max(1, WART_U - start);
+  const o = document.createElement('div'); o.id = 'wartOv'; WART_EL = o;
+  o.innerHTML = `<div class="wc"><div class="cl">☁️</div><h1>&gt; GG-Cloud · automatische Wartung</h1>
+    <div class="ws">Alle Spielstände werden gerade verschlüsselt in der Cloud gesichert und die Datenbank wird optimiert. Dein Fortschritt ist sicher – bitte die Seite nicht schließen. Danach geht's automatisch weiter.</div>
+    <div class="wb"><i id="wartP"></i></div><div class="wr"><span id="wartS">sync running…</span><span>ETA <b id="wartC">--:--</b></span></div>
+    <div class="wt" id="wartL"></div>
+    <div style="text-align:center;margin-top:14px"><a href="#" id="wartK" style="color:#3d5a72;font-size:11px;text-decoration:none">🔑 Zugang</a>
+    <div id="wartKF" style="display:none;margin-top:8px;gap:8px;justify-content:center"><input class="inp" id="wartKI" type="password" placeholder="Code" autocomplete="off" style="max-width:200px;font-family:inherit"><button class="btn dark" id="wartKG">OK</button></div></div></div>`;
+  document.body.appendChild(o);
+  $('#wartK', o).onclick = e => { e.preventDefault(); const f = $('#wartKF', o); f.style.display = 'flex'; $('#wartKI', o).focus(); };
+  const tryK = async () => { const v = $('#wartKI', o).value.trim(); if (!v) return; const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (h === WART_H) { localStorage.setItem('gg_wartBy', WART_U); wartClose(true); toast('🔓 Zugang während der Wartung freigeschaltet', 'good'); } else { $('#wartKI', o).value = ''; toast('❌ Falscher Code', 'bad'); try { SND.err(); } catch (e) { } } };
+  $('#wartKG', o).onclick = tryK; $('#wartKI', o).onkeydown = e => { if (e.key === 'Enter') tryK(); };
+  const L = $('#wartL', o), add = (t, c) => { const d = document.createElement('div'); if (c) d.className = c; d.textContent = '$ ' + t; L.appendChild(d); while (L.children.length > 14) L.firstChild.remove(); const cu = L.querySelector('.cur'); if (cu) cu.remove(); d.insertAdjacentHTML('beforeend', ' <span class="cur"></span>'); };
+  ['ggcloud-maint --mode=auto --scope=all --verify', 'auth: service-account ggamble@cloud ✓', 'acquiring global write-lock … granted'].forEach((t, i) => add(t, i ? 'c' : 'y'));
+  const loop = () => { if (!WART_EL) return; const r = Math.random(); add(WART_LOG[Math.floor(Math.random() * WART_LOG.length)](), r < .1 ? 'y' : r < .25 ? 'c' : ''); WART_T = setTimeout(loop, 220 + Math.random() * 900); };
+  loop();
+  const tick = () => { if (!WART_EL) return; const l = Math.max(0, WART_U - Date.now()), p = Math.min(99, (1 - l / Math.max(tot, WART_U - start)) * 100);
+    $('#wartP', o).style.width = p.toFixed(1) + '%'; $('#wartC', o).textContent = `${Math.floor(l / 60000)}:${String(Math.floor(l / 1000) % 60).padStart(2, '0')}`;
+    $('#wartS', o).textContent = `sync ${p.toFixed(1)} % · ${rn(40, 260)} ops/s`; if (l <= 0) return wartCheck(); setTimeout(tick, 1000); };
+  tick();
+}
+function wartClose(quiet) {
+  const o = WART_EL; if (!o) return; WART_EL = null; clearTimeout(WART_T);
+  if (quiet) { o.remove(); return; }
+  try { $('#wartP', o).style.width = '100%'; $('#wartS', o).textContent = 'all shards in sync ✓'; $('#wartC', o).textContent = '0:00'; const L = $('#wartL', o); const d = document.createElement('div'); d.className = 'y'; d.textContent = '$ [ OK ] Wartung abgeschlossen – write-lock released'; L.appendChild(d); } catch (e) { }
+  setTimeout(() => { o.style.opacity = '0'; setTimeout(() => { o.remove(); toast('✅ Wartung abgeschlossen – viel Spaß!', 'good'); }, 650); }, 1800);
+}
+async function wartStart(min) {
+  const u = Date.now() + min * 60000;
+  try { localStorage.setItem('gg_wartOwn', '1'); await lbhSet('f:wartung', u); } catch (e) { return toast('Konnte Wartung nicht starten: ' + esc(e.message || e), 'bad'); }
+  try { await giftSend('*', 0, '', 'tl', 'wart:' + u, ''); } catch (e) { }
+  wartSetU(u); toast(`🛠️ Wartung für ${min} Min. gestartet`, 'good');
+}
+async function wartStop() {
+  try { await lbhSet('f:wartung', 0); } catch (e) { return toast('Fehler: ' + esc(e.message || e), 'bad'); }
+  try { await giftSend('*', 0, '', 'tl', 'wart:0', ''); } catch (e) { }
+  wartSetU(0); toast('Wartung beendet ✅', 'good');
+}
+function openWart() {
+  const l = WART_U > Date.now() ? WART_U - Date.now() : 0;
+  const o = sheet(`<div class="row sb"><h2>🛠️ Wartung</h2><button class="x" data-close>${icon('x')}</button></div>
+    <p class="hint" style="margin-top:0">Alle Spieler sehen einen „Cloud-Wartung“-Bildschirm mit Terminal und Countdown und können solange nicht spielen. Auch Admins sind ausgesperrt – rein kommt man nur mit dem Wartungs-Code. Du selbst siehst nur oben eine kleine Leiste. Danach geht's automatisch weiter.</p>
+    ${l ? `<div class="card tight" style="background:#0b1d2e;margin-bottom:12px">🟢 Läuft gerade – noch <b>${Math.ceil(l / 60000)} Min.</b></div>` : ''}
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[1, 2, 5, 10, 15, 30, 60].map(m => `<button class="btn dark" data-m="${m}">${m} Min.</button>`).join('')}<button class="btn dark" data-m="c">✏️ Eigene</button></div>
+    ${l ? `<button class="btn red w" id="wtX" style="margin-top:14px">⏹️ Wartung jetzt beenden</button>` : ''}
+    <p class="hint">Spieler, die gerade online sind, bekommen sie innerhalb von ca. 1 Minute, wer neu reinkommt sofort.</p>`);
+  o.addEventListener('click', async e => { const b = e.target.closest('[data-m]'); if (!b) return; let m = b.dataset.m;
+    if (m === 'c') { m = +prompt('Wie viele Minuten?', '20'); if (!(m > 0)) return; m = Math.min(m, 600); } else m = +m;
+    if (!confirm(`Wartung für ${m} Minute${m === 1 ? '' : 'n'} starten? Alle Spieler werden gesperrt.`)) return;
+    o.close(); wartStart(m); });
+  const x = $('#wtX', o); if (x) x.onclick = () => { o.close(); wartStop(); };
+}
+{ const D0 = doCheat; doCheat = k => k === 'wart' ? openWart() : D0(k); }
+{ const G0 = giftReceive; giftReceive = (g, all) => { if (g && g.k === 'tl' && String(g.x || '').startsWith('wart:')) { wartSetU(+String(g.x).slice(5)); return; } return G0(g, all); }; }
+{ const L0 = lbhLoad; lbhLoad = async f => { const r = await L0(f); try { const w = (LBH.vb || {})['f:wartung']; if (w) wartSetU(w.h); } catch (e) { } return r; }; }
+setInterval(() => { if (WART_U && WART_U <= Date.now() && (WART_EL || document.getElementById('wartBn'))) wartSetU(0); else if (WART_U > Date.now()) { if (wartOwn()) wartBanner(); else if (!WART_EL && !wartBy()) wartOpen(); } }, 1000);
+setTimeout(() => { try { wartCheck(); lbhLoad(true); } catch (e) { } }, 400);
 </script>
 </body>
 </html>
