@@ -9307,8 +9307,7 @@ function wartCss() {
 }
 function wartCheck() {
   const on = WART_U > Date.now();
-  if (on && wartOwn()) { wartClose(true); return wartBanner(); }
-  if (on && wartBy()) { wartClose(true); return; }
+  if (on && wartBy()) { wartClose(true); if (wartOwn()) wartBanner(); return; }
   const bn = document.getElementById('wartBn'); if (bn && !on) bn.remove();
   if (on && !WART_EL) wartOpen(); else if (!on && WART_EL) wartClose();
 }
@@ -9362,7 +9361,7 @@ async function wartStop() {
 function openWart() {
   const l = WART_U > Date.now() ? WART_U - Date.now() : 0;
   const o = sheet(`<div class="row sb"><h2>🤖 Claude-Wartung</h2><button class="x" data-close>${icon('x')}</button></div>
-    <p class="hint" style="margin-top:0">Alle Spieler sehen einen „Cloud-Wartung“-Bildschirm mit Terminal und Countdown und können solange nicht spielen. Auch Admins sind ausgesperrt – rein kommt man nur mit dem Wartungs-Code. Du selbst siehst nur oben eine kleine Leiste. Danach geht's automatisch weiter.</p>
+    <p class="hint" style="margin-top:0">Alle Spieler sehen einen „Cloud-Wartung“-Bildschirm mit Terminal und Countdown und können solange nicht spielen. Auch Admins und du selbst sind ausgesperrt – rein kommt man nur über „🔑 Access“ mit dem Wartungs-Code. Danach siehst du oben eine Leiste zum Beenden. Danach geht's automatisch weiter.</p>
     ${l ? `<div class="card tight" style="background:#0b1d2e;margin-bottom:12px">🟢 Läuft gerade – noch <b>${Math.ceil(l / 60000)} Min.</b></div>` : ''}
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[1, 2, 5, 10, 15, 30, 60].map(m => `<button class="btn dark" data-m="${m}">${m} Min.</button>`).join('')}<button class="btn dark" data-m="c">✏️ Eigene</button></div>
     ${l ? `<button class="btn red w" id="wtX" style="margin-top:14px">⏹️ Wartung jetzt beenden</button>` : ''}
@@ -9376,7 +9375,7 @@ function openWart() {
 { const D0 = doCheat; doCheat = k => k === 'wart' ? openWart() : D0(k); }
 { const G0 = giftReceive; giftReceive = (g, all) => { if (g && g.k === 'tl' && String(g.x || '').startsWith('wart:')) { wartSetU(+String(g.x).slice(5)); return; } return G0(g, all); }; }
 { const L0 = lbhLoad; lbhLoad = async f => { const r = await L0(f); try { const w = (LBH.vb || {})['f:wartung']; if (w) wartSetU(w.h); } catch (e) { } return r; }; }
-setInterval(() => { if (WART_U && WART_U <= Date.now() && (WART_EL || document.getElementById('wartBn'))) wartSetU(0); else if (WART_U > Date.now()) { if (wartOwn()) wartBanner(); else if (!WART_EL && !wartBy()) wartOpen(); } }, 1000);
+setInterval(() => { if (WART_U && WART_U <= Date.now() && (WART_EL || document.getElementById('wartBn'))) wartSetU(0); else if (WART_U > Date.now()) { if (wartBy()) { if (wartOwn()) wartBanner(); } else if (!WART_EL) wartOpen(); } }, 1000);
 setTimeout(() => { try { wartCheck(); lbhLoad(true); } catch (e) { } }, 400);
 </script>
 </body>
