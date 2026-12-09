@@ -3678,7 +3678,7 @@ function cheatHTML() {
   return `<button class="btn gold w adb" data-ch="tix" style="margin-bottom:10px;font-size:17px">🎟️ Tickets ansehen</button><style>.adg{background:#151517;border:1px solid #26262c;border-radius:16px;margin-bottom:8px;overflow:hidden}.adg summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;font-size:16px}.adg summary::-webkit-details-marker{display:none}.adg summary span{font-size:20px}.adg summary b{flex:1}.adg summary i{font-style:normal;color:var(--mut);transition:transform .25s}.adg[open] summary i{transform:rotate(90deg)}.adgb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px;animation:adIn .25s ease}.adgb .adb{width:100%;justify-content:center;text-align:center;white-space:normal;line-height:1.25;min-height:44px}@keyframes adIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}</style>
   ${G('👥', 'Spieler', B('gift', '🎁 Geben / Sperren') + B('trl', '🤡 Trolls') + B('wart', '🤖 Claude-Wartung') + B('bdg', '🏅 Abzeichen') + B('lbh', '🙈 Bestenliste-Sperre') + B('nbs', '🚫 Verbotene Namen sperren') + B('ref', '🔗 Einladungen') + B('stat', '📊 Statistik'), true)}
   ${G('🎆', 'Live-Events', B('event', '🎆 Live-Event 1 · BLAZE Konzert', 'gold'))}
-  ${G('📢', 'Nachrichten & Events', B('bc', '📢 Nachricht an alle') + B('poll', '📊 Umfragen') + B('lh', '🌟 Glücksstunde starten') + B('tix', '🎟️ Tickets'))}
+  ${G('📢', 'Nachrichten & Events', B('bc', '📢 Nachricht an alle') + B('poll', '📊 Umfragen') + B('bpn', '🎟️ Neuer Battle Pass (alle)') + B('lh', '🌟 Glücksstunde starten') + B('tix', '🎟️ Tickets'))}
   ${G('🧪', 'Beta & Server', B('beta', '🧪 Beta-Schlüssel') + B('mt', '🛠️ Wartung') + B('fbm', '📦 Daten umziehen'))}
   ${G('🎮', 'Mein Konto (Cheats)', CHEATS.filter(([k]) => k !== 'off').map(([k, n]) => B(k, n, 'gold')).join('') + B('p100', '🌈 ×100-Trank für mich', 'gold') + B('n100', S.rbForce ? '🎯 ×100 beim nächsten Dreh: AKTIV' : '🎯 ×100 beim nächsten Dreh finden', S.rbForce ? 'gold' : 'dark') + (isOwner(S.lbId) ? B('own', `👑 Besitzer-Abzeichen: ${S.owner ? 'AN' : 'AUS'}`, S.owner ? 'gold' : 'dark') : ''))}
   <div style="margin-top:4px">${B('off', '🔒 Menü ausblenden', 'dark')}</div>`;
@@ -3692,7 +3692,7 @@ function doCheat(k) {
   else if (k === 'lv10') { S.level += 10; S.xp = 0; }
   else if (k === 'lv50') { S.level += 50; S.xp = 0; }
   else if (k === 'bp10') { if (typeof giftApply === 'function') giftApply('bp', 10); }
-  else if (k === 'bpreset') { S.bp = { s: seasonKey(), pts: 0, got: [], r: BP_RESET }; toast('🎟️ Battle Pass zurückgesetzt – du kannst alles nochmal freispielen', 'good'); }
+  else if (k === 'bpreset') { S.bp = { s: seasonKey(), pts: 0, got: [], r: bpRK(), pro: S.bp && S.bp.pro }; toast('🎟️ Battle Pass zurückgesetzt – du kannst alles nochmal freispielen', 'good'); }
   else if (k === 'lvset') { const o = sheet(`<div class="row sb"><h2>🎯 Level setzen</h2><button class="x" data-close>${icon('x')}</button></div><p class="hint">Aktuell: Level ${S.level}. Gilt auch über dem Max-Level.</p><input class="inp num" id="lvIn" type="number" min="1" max="999" value="${S.level}"><button class="btn gold w" id="lvOk" style="margin-top:14px">Übernehmen</button>`);
     $('#lvOk', o).onclick = () => { const v = Math.max(1, Math.min(999, Math.round(+$('#lvIn', o).value || 1))); S.level = v; S.xp = 0; save(); hdr(true); checkAch(); lbLast = ''; pushScore(true); toast(`⭐ Jetzt Level ${v}`, 'good'); o.close(); }; return; }
   else if (k === 'lv') { S.level += 5; S.xp = 0; } else if (k === 'lvmax') { S.level = Math.max(S.level, 50); S.xp = 0; }
@@ -4022,7 +4022,7 @@ const tagHTML = t => t && clKnown(t) ? `<span class="ctag">[${esc(clShow(t))}]</
 /* ---------- Start ---------- */
 function extInit() {
   if (!S) return;
-  if (!S.bp || S.bp.s !== seasonKey() || S.bp.r !== BP_RESET) S.bp = { s: seasonKey(), pts: 0, got: [], r: BP_RESET };
+  if (!S.bp || S.bp.s !== seasonKey() || S.bp.r !== bpRK()) S.bp = { s: seasonKey(), pts: 0, got: [], r: bpRK(), pro: S.bp && S.bp.s === seasonKey() ? S.bp.pro : 0 };
   S.titles = S.titles || []; S.frames = S.frames || [];
   S.cal = S.cal || { last: '', day: 0 };
   if (S.bx && S.bx.lev > 20) S.bx.lev = 20;
@@ -4115,7 +4115,8 @@ function giveRw([t, v], cap) {
 }
 
 /* ================= Battle Pass ================= */
-const BP_RESET = 'r2026-11-25'; // Battle Pass für alle zurück auf Anfang (Belohnungen bleiben)
+const BP_RESET = 'r2026-12-09'; // 🔥 BLAZE-Saison
+const bpRK = () => BP_RESET + '|' + (+localStorage.getItem('gg_bpr') || 0); // Battle Pass für alle zurück auf Anfang (Belohnungen bleiben)
 const BP_PER = 100, BP_N = 50; // 50 Stufen, 100 Punkte pro Stufe
 const BP_R = [
   ['m', 0.45], ['m', 0.65], ['m', 0.8], ['e', 3], ['p', 2], ['m', 1.35], ['m', 1.5], ['e', 3], ['m', 1.9], ['p', 4],
@@ -4131,7 +4132,7 @@ const bpLv = () => Math.min(BP_N, Math.floor((S.bp ? S.bp.pts : 0) / BP_PER));
 const bpOpen = () => { let n = 0; for (let i = 0; i < bpLv(); i++) { if (!S.bp.got.includes(i)) n++; if (S.bp.pro && !(S.bp.gotP || []).includes(i)) n++; } return n; };
 function bpAdd(n) {
   if (!S) return;
-  if (!S.bp || S.bp.s !== seasonKey() || S.bp.r !== BP_RESET) S.bp = { s: seasonKey(), pts: 0, got: [], r: BP_RESET };
+  if (!S.bp || S.bp.s !== seasonKey() || S.bp.r !== bpRK()) S.bp = { s: seasonKey(), pts: 0, got: [], r: bpRK(), pro: S.bp && S.bp.s === seasonKey() ? S.bp.pro : 0 };
   const old = bpLv(); S.bp.pts += n; const nw = bpLv();
   if (nw > old) whenFree(() => setTimeout(() => { toast(`🎟️ Battle Pass Stufe ${nw}! Belohnung unter Spiele abholen`, 'good', 3500); SND.win(); }, 600));
 }
@@ -7418,12 +7419,17 @@ setInterval(() => { if (!S || !phxN('pot')) return; const d = dayKey(); if (S.ph
   $('#xReb', el).onclick = () => { SND.click(); openPhoenix(); }; }; }
 
 /* ================= 🎟️ Battle Pass – neue Saison mit neuen Belohnungen ================= */
-BP_R.splice(0, BP_R.length,
-  ['m', .5], ['sp', 10], ['e', 3], ['m', .8], ['p', 2], ['sp', 15], ['m', 1.2], ['e', 3], ['p', 4], ['f', 'eis'],
-  ['m', 1.6], ['sp', 20], ['e', 4], ['m', 2], ['p', 4], ['m', 2.3], ['sp', 25], ['e', 5], ['m', 2.7], ['t', 'winter'],
-  ['m', 3], ['p', 6], ['sp', 30], ['e', 5], ['m', 3.4], ['m', 3.7], ['p', 6], ['sp', 40], ['e', 6], ['f', 'galaxie'],
-  ['m', 4.2], ['sp', 50], ['p', 6], ['e', 6], ['m', 4.8], ['m', 5.1], ['sp', 60], ['p', 6], ['e', 8], ['t', 'passprofi'],
-  ['m', 5.8], ['m', 6.2], ['sp', 80], ['p', 6], ['e', 10], ['m', 7], ['sp', 100], ['p', 6], ['m', 8.5], ['phx', 1]);
+BP_R.splice(0, BP_R.length, // 🔥 BLAZE-Saison
+  ['m', .5], ['sp', 10], ['e', 3], ['m', .8], ['p', 2], ['sp', 15], ['m', 1.2], ['e', 3], ['p', 4], ['f', 'blaze'],
+  ['m', 1.6], ['sp', 20], ['e', 4], ['m', 2], ['p', 4], ['m', 2.3], ['sp', 25], ['e', 5], ['m', 2.7], ['t', 'headliner'],
+  ['m', 3], ['p', 6], ['sp', 30], ['e', 5], ['m', 3.4], ['m', 3.7], ['p', 6], ['sp', 40], ['e', 6], ['f', 'jackpot'],
+  ['m', 4.2], ['sp', 50], ['p', 6], ['e', 6], ['m', 4.8], ['m', 5.1], ['sp', 60], ['p', 6], ['e', 8], ['t', 'pyro'],
+  ['m', 5.8], ['m', 6.2], ['sp', 80], ['p', 6], ['p', 10], ['m', 7], ['sp', 100], ['p', 6], ['m', 8.5], ['ft', 'blaze|bossblaze']);
+FRAMES.push(['blaze', 'Blaze', s => (s.frames || []).includes('blaze'), 'Battle Pass Stufe 10 (BLAZE-Saison)'], ['jackpot', 'Jackpot 777', s => (s.frames || []).includes('jackpot'), 'Battle Pass Stufe 30 (BLAZE-Saison)']);
+TITLES.push(['headliner', 'Headliner 🎤', s => (s.titles || []).includes('headliner'), 'Battle Pass Stufe 20 (BLAZE-Saison)'], ['pyro', 'Pyro-König 🔥', s => (s.titles || []).includes('pyro'), 'Battle Pass Stufe 40 (BLAZE-Saison)'], ['bossblaze', 'Boss der Bühne 👑', s => (s.titles || []).includes('bossblaze'), 'Battle Pass Stufe 50 (BLAZE-Saison)']);
+(() => { const st = document.createElement('style'); st.dataset.dyn = '1'; st.textContent = `
+.avatar.fr-blaze{box-shadow:0 0 0 3px #ff7a1a,0 0 18px #ff3b00,0 0 34px #ffb34788;animation:blzG 1.2s ease-in-out infinite}@keyframes blzG{50%{box-shadow:0 0 0 3px #ffd23f,0 0 26px #ff5a00,0 0 44px #ff3b00aa}}
+.avatar.fr-jackpot{box-shadow:0 0 0 3px #ffd23f,0 0 0 6px #3a2a05,0 0 22px #ffd23f,0 0 40px #ff3fa488;animation:jpG 2s linear infinite}@keyframes jpG{50%{box-shadow:0 0 0 3px #fff3b0,0 0 0 6px #3a2a05,0 0 30px #ffd23f,0 0 46px #3fd4ff88}}`; document.head.appendChild(st); })();
 FRAMES.push(['eis', 'Eis', s => (s.frames || []).includes('eis'), 'Battle Pass Stufe 10 (Winter-Saison)'], ['galaxie', 'Galaxie', s => (s.frames || []).includes('galaxie'), 'Battle Pass Stufe 30 (Winter-Saison)']);
 TITLES.push(['winter', 'Winterkönig ❄️', s => (s.titles || []).includes('winter'), 'Battle Pass Stufe 20 (Winter-Saison)'], ['passprofi', 'Pass-Profi', s => (s.titles || []).includes('passprofi'), 'Battle Pass Stufe 40 (Winter-Saison)']);
 (() => { const st = document.createElement('style'); st.dataset.dyn = '1'; st.textContent = `
@@ -9994,6 +10000,12 @@ function openChatMute(name, disp, redraw) {
   if (inp) { const k0 = inp.onkeydown; inp.onkeydown = e => { if (e.key === 'Enter' && chk()) return; return k0 && k0(e); }; }
   lock(); try { lbhLoad().then(() => { lock(); redraw(); }).catch(() => { }); } catch (e) { }
 }; }
+/* ================= 🎟️ Neuer Battle Pass für alle (Besitzer) ================= */
+function bprApply(h) { h = +h || 0; if (h > (+localStorage.getItem('gg_bpr') || 0)) { localStorage.setItem('gg_bpr', h); try { if (S && S.bp && S.bp.s === seasonKey()) { S.bp = { s: seasonKey(), pts: 0, got: [], r: bpRK(), pro: S.bp.pro }; save(); hdr && hdr(true); } } catch (e) { } } }
+{ const L0 = lbhLoad; lbhLoad = async f => { const r = await L0(f); try { const w = (LBH.vb || {})['f:bpr']; if (w && w.h) bprApply(w.h); } catch (e) { } return r; }; }
+{ const D0 = doCheat; doCheat = k => { if (k !== 'bpn') return D0(k); (async () => {
+  if (!await confirmBox('🎟️ Neuer Battle Pass?', 'Der Battle Pass startet für <b>alle Spieler</b> wieder bei Stufe 1 und alle Belohnungen können neu freigespielt werden. Bereits bekommene Belohnungen, Rahmen, Titel und gekaufte Pro-Pässe bleiben.', 'Für alle neu starten', true)) return;
+  try { const h = Math.floor(Date.now() / 60000); await lbhSet('f:bpr', h); bprApply(h); SND.win(); toast('🎟️ Neuer Battle Pass für alle gestartet!', 'good'); } catch (e) { toast('Fehler: ' + esc(e.message || e), 'bad'); } })(); }; }
 </script>
 </body>
 </html>
