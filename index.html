@@ -986,7 +986,7 @@ const needTime = () => { if (TIME.ok) return true; TIME.sync(); toast('⏰ Dafü
 
 /* ===== core.js ===== */
 'use strict';
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const FORCE_V = 12; // 🔁 Pflicht-Update: Zahl erhöhen → alle laden sofort neu (auch in Duellen/Räumen)
 const WARTUNG = false; // 🛠️ Wartungsmodus: true = Seite ist „kurz down“, false = normal
 /* ================= Helfer ================= */
@@ -3677,7 +3677,7 @@ function cheatHTML() {
   const G = (ic, t, inner, open) => `<details class="adg"${open ? ' open' : ''}><summary><span>${ic}</span><b>${t}</b><i>›</i></summary><div class="adgb">${inner}</div></details>`;
   return `<button class="btn gold w adb" data-ch="tix" style="margin-bottom:10px;font-size:17px">🎟️ Tickets ansehen</button><style>.adg{background:#151517;border:1px solid #26262c;border-radius:16px;margin-bottom:8px;overflow:hidden}.adg summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;font-size:16px}.adg summary::-webkit-details-marker{display:none}.adg summary span{font-size:20px}.adg summary b{flex:1}.adg summary i{font-style:normal;color:var(--mut);transition:transform .25s}.adg[open] summary i{transform:rotate(90deg)}.adgb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px;animation:adIn .25s ease}.adgb .adb{width:100%;justify-content:center;text-align:center;white-space:normal;line-height:1.25;min-height:44px}@keyframes adIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}</style>
   ${G('👥', 'Spieler', B('gift', '🎁 Geben / Sperren') + B('trl', '🤡 Trolls') + B('wart', '🤖 Claude-Wartung') + B('bdg', '🏅 Abzeichen') + B('lbh', '🙈 Bestenliste-Sperre') + B('nbs', '🚫 Verbotene Namen sperren') + B('ref', '🔗 Einladungen') + B('stat', '📊 Statistik'), true)}
-  ${G('🎆', 'Live-Events', B('event', '🎆 Live-Event 1 · Der Jackpot-Kristall', 'gold'))}
+  ${G('🎆', 'Live-Events', B('event', '🎆 Live-Event 1 · BLAZE Konzert', 'gold'))}
   ${G('📢', 'Nachrichten & Events', B('bc', '📢 Nachricht an alle') + B('poll', '📊 Umfragen') + B('lh', '🌟 Glücksstunde starten') + B('tix', '🎟️ Tickets'))}
   ${G('🧪', 'Beta & Server', B('beta', '🧪 Beta-Schlüssel') + B('mt', '🛠️ Wartung') + B('fbm', '📦 Daten umziehen'))}
   ${G('🎮', 'Mein Konto (Cheats)', CHEATS.filter(([k]) => k !== 'off').map(([k, n]) => B(k, n, 'gold')).join('') + B('p100', '🌈 ×100-Trank für mich', 'gold') + B('n100', S.rbForce ? '🎯 ×100 beim nächsten Dreh: AKTIV' : '🎯 ×100 beim nächsten Dreh finden', S.rbForce ? 'gold' : 'dark') + (isOwner(S.lbId) ? B('own', `👑 Besitzer-Abzeichen: ${S.owner ? 'AN' : 'AUS'}`, S.owner ? 'gold' : 'dark') : ''))}
@@ -9398,18 +9398,9 @@ const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const clamp01 = x => Math.max(0, Math.min(1, x));
 /* ---------- Story ---------- */
 const EV_SAY = [
-  [1, '📡 Signal empfangen …', 'sys'], [6, 'Willkommen beim ersten GGamble Live-Event.', 'n'], [13, 'Seit Jahren leuchtet über der Stadt der Jackpot-Kristall.', 'n'],
-  [21, 'Er gibt jedem Automaten sein Glück.', 'n'], [29, 'Doch heute Nacht … stimmt etwas nicht.', 'n'], [38, 'Der Kristall flackert.', 'n'], [46, 'Bleibt zusammen. Egal, was passiert.', 'n'],
-  [60, '💥 KRRRRACK!', 'sys'], [64, '⚠️ SYSTEMFEHLER – KRISTALL BESCHÄDIGT', 'sys'], [72, 'Hahaha … endlich.', 'b'], [78, 'Ich bin der GLITCH-LORD.', 'b'],
-  [86, 'Euer Glück … eure Farben … gehören jetzt MIR!', 'b'], [96, 'Die Farben verschwinden aus der Stadt …', 'n'], [106, 'Ohne Farbe kein Glück. Ohne Glück kein Jackpot.', 'n'],
-  [118, 'Niemand kann mich aufhalten. NIEMAND!', 'b'], [132, 'Doch tief in der Cloud … antwortet jemand auf das Signal.', 'n'], [144, 'Eine Stimme, die die Farben zurückbringen kann.', 'n'],
-  [156, 'Macht Lärm für …', 'n'], [163, '✨ DJ NOVA ✨', 'big'], [171, 'Hallo GGamble!!! Macht LAUT!', 'nova'],
-  [328, 'Wooo! Danke, GGamble!', 'nova'], [335, 'Spürt ihr das? Die Farben kommen zurück!', 'nova'], [343, 'NEIN! Das … das kann nicht sein!', 'b'],
-  [349, 'Er ist geschwächt – jetzt brauchen wir EUCH alle!', 'nova'], [355, '⚡ TIPPT SO SCHNELL IHR KÖNNT! ⚡', 'sys'],
-  [362, 'Feuert den Glücksstrahl auf den Glitch-Lord!', 'nova'], [390, 'Ihr kleinen Würmer!', 'b'], [420, 'Weiter so! Er wird schwächer!', 'nova'],
-  [448, 'Das reicht nicht! Mein Glitch ist unendlich!', 'b'], [464, 'Jetzt! Ruft die heiligen Walzen!', 'nova'], [488, '7 …', 'big'], [492, '7 …', 'big'], [496, '7 !!!', 'big'],
-  [500, 'NEEEEIIIIN!!!', 'b'], [507, 'Der Glitch-Lord ist besiegt!', 'n'], [516, 'Der Jackpot-Kristall leuchtet wieder – heller als je zuvor.', 'n'],
-  [527, 'Danke, GGamble. Ohne euch hätte ich das nie geschafft.', 'nova'], [540, '🎁 Belohnung für alle, die dabei waren!', 'sys'], [560, 'Bis zum nächsten Event … 💜', 'nova'], [575, 'GGamble Live-Event 1 · Der Jackpot-Kristall', 'n'],
+  [1, '📡 Verbindung zur Bühne …', 'sys'], [5, 'Willkommen zum ersten GGamble Live-Konzert!', 'n'], [12, 'Alle Spieler. Eine Bühne. Jetzt.', 'n'], [19, 'Macht Lärm für …', 'n'], [25, '🔥 BLAZE 🔥', 'big'],
+  [182, 'Song 2! Seid ihr noch da?!', 'nova'], [350, 'Letzter Song – gebt ALLES!', 'nova'], [478, 'Jetzt … die JACKPOT-WALZEN!', 'nova'], [536, 'Was für eine Nacht!', 'nova'],
+  [541, 'Danke GGamble! Ihr wart krass! 🔥', 'nova'], [548, '🎁 Belohnung für alle, die dabei waren!', 'sys'], [566, 'Bis zum nächsten Konzert … ✌️', 'nova'], [580, 'GGamble Live-Konzert · BLAZE', 'n'],
 ];
 /* ---------- Song „Jackpot im Herzen“ (NOVA) ---------- */
 const EV_LY = {
@@ -9476,18 +9467,22 @@ function evSweep(at, dur, v = .1) { const c = LEV.ac, o = c.createOscillator(), 
 const EV_HOOK = { Am: [76, 0, 76, 0, 79, 0, 76, 0, 74, 0, 72, 0, 74, 0, 0, 0], F: [72, 0, 72, 0, 77, 0, 72, 0, 76, 0, 74, 0, 72, 0, 0, 0], Dm: [74, 0, 74, 0, 77, 0, 74, 0, 72, 0, 69, 0, 72, 0, 0, 0], E: [71, 0, 71, 0, 76, 0, 71, 0, 68, 0, 71, 0, 76, 0, 79, 0] };
 const EV_PROG = ['Am', 'F', 'Dm', 'E'];
 // 🎧 Show-Abschnitte (Sekunden ab Show-Start = Event-Sekunde 180)
-const EV_SHOW = [[0, 'b1'], [16, 'd1'], [48, 'br'], [64, 'b2'], [80, 'd2'], [112, 'gap'], [114, 'b3'], [120, 'd3'], [146, 'out'], [150, 'post']];
+const EV_S0 = 30; // Show startet bei Event-Sekunde 30
+const EV_SHOW = [[0, 'b1'], [16, 'd1'], [48, 'br'], [64, 'b2'], [80, 'd2'], [112, 'gap'], [114, 'b3'], [120, 'd3'],
+  [152, 'br'], [168, 'b2'], [184, 'd1'], [216, 'br'], [232, 'b2'], [248, 'd2'], [280, 'gap'], [282, 'b3'], [288, 'd3'],
+  [320, 'br'], [336, 'b2'], [352, 'd2'], [384, 'br'], [400, 'b2'], [416, 'd3'], [448, 'reel'], [474, 'd3'], [506, 'out'], [510, 'post']];
+const evTr = s => s < 152 ? 0 : s < 320 ? 3 : 5; // Tonart pro Song
 function evShowSec(s) { let k = 'pre', st = 0; for (const [a, b] of EV_SHOW) if (s >= a) { k = b; st = a; } return { k, rel: s - st, st }; }
 // 🥁 Trap-Beat (einmal für Show + Kampf)
-function evTrap(n, t, at, lvl, cut) { // lvl 1..3
-  const b16 = n % 16, bar = Math.floor(t / 2), ch = EV_CH[EV_PROG[bar % 4]], root = ch[0];
+function evTrap(n, t, at, lvl, cut, tr = 0) { // lvl 1..3
+  const b16 = n % 16, bar = Math.floor(t / 2), ch = EV_CH[EV_PROG[bar % 4]], root = ch[0] + tr;
   const K = lvl >= 3 ? [0, 3, 7, 10, 14] : [0, 7, 10]; if (K.includes(b16)) { evKick(at, 1); ev808(at, root + (lvl >= 2 && b16 === 10 && bar % 2 ? 12 : 0), b16 === 0 ? .9 : .45, .75, lvl >= 2 && b16 === 14 ? -5 : 0); }
   if (b16 === 4 || b16 === 12) evClap(at, .45); if (lvl >= 3 && b16 === 15 && bar % 2) evClap(at, .25);
   const roll = bar % 2 === 1 && b16 >= 12, trip = bar % 4 === 3 && b16 >= 8 && b16 < 12;
   if (roll) evHatR(at, 2, EV_STEP / 2, .07); else if (trip) { if (b16 % 2 === 0) evHatR(at, 3, EV_STEP * 2 / 3, .065); } else if (lvl >= 2 || b16 % 2 === 0) evHat(at, b16 % 4 === 2 ? .09 : .06);
-  const hk = EV_HOOK[EV_PROG[bar % 4]][b16]; if (hk) evHook(at, hk, .24, lvl >= 2 ? .17 : .14, cut);
-  if (b16 === 0) evPad(at, ch[1], 2, .035, cut * .5);
-  if (lvl >= 3 && b16 % 4 === 2) evOsc(at, 'square', mtof(ch[1][(b16 / 4 | 0) % 3] + 12), .09, .05, [LEV.bus, LEV.dl]);
+  const hk = EV_HOOK[EV_PROG[bar % 4]][b16]; if (hk) evHook(at, hk + tr, .24, lvl >= 2 ? .17 : .14, cut);
+  if (b16 === 0) evPad(at, ch[1].map(x => x + tr), 2, .035, cut * .5);
+  if (lvl >= 3 && b16 % 4 === 2) evOsc(at, 'square', mtof(ch[1][(b16 / 4 | 0) % 3] + 12 + tr), .09, .05, [LEV.bus, LEV.dl]);
 }
 const EV_VOW = [[800, 1200], [500, 1900], [500, 900], [350, 2200], [650, 1100]];
 function evLead(at, m, dur, v = .55, seed = 0) {
@@ -9518,61 +9513,42 @@ function evMusic(n, t, at) {
     return;
   }
   if (Math.abs(t) < EV_STEP / 2) evBoom(at, 1.3);
-  const b16 = n % 16, beat = b16 % 4 === 0, bar = Math.floor(t / 2), hit = (x, y) => t >= x && t < y;
-  const at1 = (x) => Math.abs(t - x) < EV_STEP / 2;
-  if (t < 60) { // 🌌 Intro
-    const ch = EV_CH[['Am', 'F', 'C', 'G'][Math.floor(bar / 2) % 4]];
-    if (b16 === 0 && bar % 2 === 0) evPad(at, ch[1], 4, .05, 900);
-    if (t >= 18 && n % 8 === 0) evKick(at, .45, 40, .3); if (t >= 18 && n % 8 === 2) evKick(at, .25, 40, .25);
-    if (t >= 30 && n % 4 === 2) evBell(at, ch[1][Math.floor(evH(n) * 3)] + 12, .04);
-    if (at1(48)) evRiser(at, 12, .2); for (let k = 55; k < 60; k++) if (at1(k)) evBell(at, 81, .2);
+  const b16 = n % 16, beat = b16 % 4 === 0, bar = Math.floor(t / 2), at1 = x => Math.abs(t - x) < EV_STEP / 2;
+  if (t < EV_S0) { // 🌃 Intro: Stadt, Publikum, Bühne fährt hoch
+    const ch = EV_CH[EV_PROG[bar % 4]]; if (b16 === 0) evPad(at, ch[1], 2, .045, 600 + t * 50);
+    if (t >= 8 && n % 8 === 0) evKick(at, .5, 40, .3); if (n % 16 === 6 && evH(n) < .7) evNoise(at, 1.8, 'bandpass', 1100, .5, .06, LEV.rv);
+    if (at1(18)) { evRiser(at, 12, .25); evSweep(at, 12, .07); } if (t >= 26) { const d = t < 28 ? 2 : 1; if (n % d === 0) evSnare(at, .12 + (t - 26) * .08); }
     return;
   }
-  if (t < 180) { // 👾 Akt 1: Der Glitch
-    if (at1(60)) evBoom(at, 1.2); if (at1(64)) evNoise(at, 1.2, 'bandpass', 900, 4, .3);
-    const ch = EV_CH[['Am', 'Am', 'F', 'E'][bar % 4]];
-    if (b16 === 0 && t >= 66) evPad(at, ch[1].map(x => x - 12), 2, .05, 700);
-    if (t >= 66 && n % 2 === 0) evBass(at, ch[0], .22, .12, true); if (t >= 96 && (b16 === 0 || b16 === 7 || b16 === 10)) ev808(at, ch[0], .5, .6);
-    if (t >= 70 && beat) evKick(at, .8);
-    if (t >= 96) { if (b16 === 4 || b16 === 12) evSnare(at, .28); if (n % 2 === 1) evHat(at, .05); }
-    if (evH(n * 1.7) < .035) evNoise(at, .12, 'bandpass', 300 + evH(n) * 4000, 6, .22);
-    if (at1(148)) evRiser(at, 14, .22); if (t >= 176 && n % 1 === 0) evSnare(at, .1 + (t - 176) * .06);
-    if (at1(163)) { evBell(at, 81, .2); evBell(at, 88, .15); }
-    return;
-  }
-  if (t < 360) { // 🎧 NOVA Live-Show (Trap / Drops)
-    const s = t - 180, sc = evShowSec(s), k = sc.k, r = sc.rel, bar = Math.floor(t / 2), ch = EV_CH[EV_PROG[bar % 4]];
+  if (t < 540) { // 🎤 BLAZE Live-Show
+    const s = t - EV_S0, sc = evShowSec(s), k = sc.k, r = sc.rel, tr = evTr(s), ch = EV_CH[EV_PROG[bar % 4]], P = ch[1].map(x => x + tr);
     if (k === 'b1' || k === 'b2' || k === 'b3') { const len = k === 'b3' ? 6 : 16;
-      if (b16 === 0) evPad(at, ch[1], 2, .05, 500 + r / len * 3000);
-      if (k !== 'b3' && n % 4 === 0 && r < len - 8) { evKick(at, .55, 40, .3); }
+      if (b16 === 0) evPad(at, P, 2, .05, 500 + r / len * 3000);
+      if (k !== 'b3' && n % 4 === 0 && r < len - 8) evKick(at, .55, 40, .3);
       const left = len - r, div = left > 8 ? 4 : left > 4 ? 2 : 1; if (left <= (k === 'b3' ? 6 : 10) && n % div === 0) evSnare(at, .12 + (1 - left / 10) * .3);
       if (Math.abs(r - (len - 8)) < EV_STEP / 2 || (k === 'b3' && Math.abs(r) < EV_STEP / 2)) { evRiser(at, k === 'b3' ? 6 : 8, .26); evSweep(at, k === 'b3' ? 6 : 8, .08); }
-      if (k === 'b1' && b16 % 2 === 0 && r >= 4) { const hk = EV_HOOK[EV_PROG[bar % 4]][b16]; if (hk) evHook(at, hk, .2, .09, 600 + r * 150); }
+      if (b16 % 2 === 0 && r >= 4) { const hk = EV_HOOK[EV_PROG[bar % 4]][b16]; if (hk) evHook(at, hk + tr, .2, .09, 600 + r * 150); }
       return; }
-    if (k === 'd1' || k === 'd2' || k === 'd3') { if (Math.abs(r) < EV_STEP / 2) { evBoom(at, 1.1); if (k !== 'd1') evSiren(at, 2, .07); }
-      evTrap(n, t, at, k === 'd1' ? 1 : k === 'd2' ? 2 : 3, k === 'd1' ? 2600 : 4200);
+    if (k === 'd1' || k === 'd2' || k === 'd3') { if (Math.abs(r) < EV_STEP / 2) { evBoom(at, 1.1); evNoise(at, 2.5, 'bandpass', 1200, .5, .12, LEV.rv); if (k !== 'd1') evSiren(at, 2, .07); }
+      evTrap(n, t, at, k === 'd1' ? 1 : k === 'd2' ? 2 : 3, k === 'd1' ? 2600 : 4200, tr);
       if (k === 'd2' && r > 16 && Math.abs((r - 16) % 16) < EV_STEP / 2) evSiren(at, 2, .06); if (k === 'd3' && b16 === 0 && bar % 4 === 0) evSiren(at, 1.5, .05);
       return; }
-    if (k === 'br') { if (b16 === 0) evPad(at, ch[1], 2, .06, 900); if (n % 8 === 0) evKick(at, .5, 40, .3); const hk = EV_HOOK[EV_PROG[bar % 4]][b16]; if (hk) evHook(at, hk, .3, .1, 700); if (n % 4 === 2) evHat(at, .03); return; }
+    if (k === 'br') { if (b16 === 0) evPad(at, P, 2, .06, 900); if (n % 8 === 0) evKick(at, .5, 40, .3); const hk = EV_HOOK[EV_PROG[bar % 4]][b16]; if (hk) evHook(at, hk + tr, .3, .1, 700); if (n % 4 === 2) evHat(at, .03); if (Math.abs(r) < EV_STEP / 2) evNoise(at, 2, 'bandpass', 1000, .5, .08, LEV.rv); return; }
     if (k === 'gap') { if (Math.abs(r) < EV_STEP / 2) evNoise(at, .5, 'highpass', 3000, 1, .2, LEV.rv); return; }
-    if (k === 'out') { if (Math.abs(r) < EV_STEP / 2) evBoom(at, 1); if (b16 === 0) evPad(at, ch[1], 2, .04, 700); return; }
-    if (k === 'post') { if (b16 === 0 && bar % 2 === 0) evPad(at, ch[1], 4, .04, 800); if (at1(343)) evBoom(at, .8); if (at1(350)) evRiser(at, 10, .2); if (t >= 350 && n % 4 === 0) evKick(at, .4 + (t - 350) * .05, 40, .3); return; }
-    return;
-  }
-  if (t < 500) { // ⚔️ Kampf
-    const s = t - 360;
-    if (t < 470) { if (s < 4) { if (b16 === 0) evPad(at, EV_CH.Am[1], 2, .05, 900); } else evTrap(n, t, at, s < 40 ? 2 : 3, 3600); if (s >= 10 && Math.abs((s - 10) % 14) < EV_STEP / 2) evBoom(at, .7); if (s > 4 && Math.abs((s - 4) % 32) < EV_STEP / 2) evSiren(at, 2, .06); }
-    else { if (b16 === 0) evPad(at, EV_CH.E[1], 2, .05, 1500); if (n % 2 === 0) evKick(at, .5 + (t - 470) / 60, 40, .25); if (t < 498) evHat(at, .05); }
-    if (at1(466)) { evRiser(at, 22, .25); evSweep(at, 22, .07); }
-    [490, 494, 498].forEach(x => { if (at1(x)) { evKick(at, 1); ev808(at, 45, .8, .8); evBell(at, 84, .25); } });
+    if (k === 'reel') { // 🎰 Jackpot-Walzen
+      if (b16 === 0) evPad(at, EV_CH.E[1].map(x => x + tr), 2, .05, 900 + r * 120); if (beat) evKick(at, .5 + r / 52, 40, .25); if (n % 2 === 1) evHat(at, .04 + r / 600);
+      if (at1(482)) { evRiser(at, 22, .25); evSweep(at, 22, .07); } if (t >= 498 && n % (t < 501 ? 2 : 1) === 0) evSnare(at, .15 + (t - 498) * .05);
+      [496, 500, 504].forEach(x => { if (at1(x)) { evKick(at, 1); ev808(at, 45 + tr, .8, .8); evBell(at, 84, .25); } });
+      return; }
+    if (k === 'out') { if (Math.abs(r) < EV_STEP / 2) evBoom(at, 1); if (b16 === 0) evPad(at, P, 2, .04, 700); return; }
     return;
   }
   // 🎆 Finale
-  if (at1(500)) { evBoom(at, 1.5); evRiser(at, .01, .01); }
   const ch = EV_CH[['C', 'G', 'Am', 'F'][bar % 4]];
-  if (b16 === 0 && t >= 503) evPad(at, ch[1].map(x => x + 12), 2, .055, 2200);
-  if (t >= 512 && t < 576) { const row = EV_MEL.c[[2, 3, 0, 1][bar % 4]]; if (n % 2 === 0 && row[b16 / 2]) evBell(at, row[b16 / 2] + 12, .1); if (n % 2 === 0) evBass(at, ch[0], .22, .14); if (beat && t >= 520) evKick(at, .7); if ((b16 === 4 || b16 === 12) && t >= 520) evSnare(at, .25); }
-  if (t >= 504 && t < 560 && evH(n * 3.3) < .05) evNoise(at, .6, 'bandpass', 1200 + evH(n) * 3000, 2, .12, LEV.rv); // Feuerwerk
+  if (at1(540)) { evBoom(at, 1.3); evNoise(at, 3, 'bandpass', 1100, .5, .12, LEV.rv); }
+  if (b16 === 0) evPad(at, ch[1].map(x => x + 12), 2, .055, 2200);
+  if (t >= 546 && t < 578) { const hk = EV_HOOK[['F', 'Am', 'Am', 'F'][bar % 4]][b16]; if (hk && n % 2 === 0) evBell(at, hk + 12, .08); if (n % 2 === 0) evBass(at, ch[0], .22, .14); if (beat) evKick(at, .7); if (b16 === 4 || b16 === 12) evClap(at, .3); }
+  if (t >= 542 && t < 570 && evH(n * 3.3) < .05) evNoise(at, .6, 'bandpass', 1200 + evH(n) * 3000, 2, .12, LEV.rv); // Feuerwerk
 }
 /* ---------- Grafik ---------- */
 function evResize() { const c = LEV.cv; if (!c) return; LEV.dpr = Math.min(2, devicePixelRatio || 1); LEV.W = innerWidth; LEV.H = innerHeight; c.width = LEV.W * LEV.dpr; c.height = LEV.H * LEV.dpr; c.style.width = LEV.W + 'px'; c.style.height = LEV.H + 'px'; LEV.bld = null; }
@@ -9582,13 +9558,13 @@ function evCity() {
     out.push({ x, w, h, win, c: ['#ff3fa4', '#3fd4ff', '#ffd23f', '#9b5cff', '#3fff9b'][i % 5], ant: evH(i * 5) < .3 }); x += w + 2; i++; }
   return out;
 }
-function evPhase(t) { return t < 60 ? 0 : t < 180 ? 1 : t < 360 ? 2 : t < 500 ? 3 : 4; }
-function evSat(t) { if (t < 62) return 1; if (t < 180) return Math.max(.06, 1 - (t - 62) / 40); if (t < 330) return Math.min(.7, .06 + (t - 190) / 140 * .64); if (t < 500) return .7; return Math.min(1.25, .7 + (t - 500) / 10); }
+function evPhase(t) { return t < EV_S0 ? 0 : t < 540 ? 2 : 4; }
+function evSat(t) { return LEV.drop ? 1.25 : 1.05; }
 function evDraw() {
   if (!LEV.el) return; LEV.raf = requestAnimationFrame(evDraw);
-  const t = evT(), g = LEV.g, W = LEV.W, H = LEV.H, ph = evPhase(t), beat = (t % .5) / .5, pulse = Math.pow(1 - beat, 3), loud = (ph === 2 && /^d/.test(evShowSec(t - 180).k)) || (ph === 3 && t > 364) || (ph === 4 && t > 520 && t < 576) || (ph === 1 && t > 70);
+  const t = evT(), g = LEV.g, W = LEV.W, H = LEV.H, ph = evPhase(t), beat = (t % .5) / .5, pulse = Math.pow(1 - beat, 3), loud = (ph === 2 && /^d/.test(evShowSec(t - EV_S0).k)) || (ph === 3 && t > 364) || (ph === 4 && t > 520 && t < 576) || (ph === 1 && t > 70);
   if (!LEV.bld) LEV.bld = evCity(); if (!LEV.stars) LEV.stars = Array.from({ length: 160 }, (_, i) => [evH(i), evH(i + 500) * .7, evH(i + 900)]);
-  LEV.cv.style.filter = `saturate(${evSat(t).toFixed(2)})${ph === 1 && evH(Math.floor(t * 12)) < .06 ? ' hue-rotate(160deg) contrast(1.6)' : ''}`;
+  LEV.cv.style.filter = `saturate(${evSat(t).toFixed(2)})${ph === 1 && 0 ? '' : ''}`;
   g.setTransform(LEV.dpr, 0, 0, LEV.dpr, 0, 0);
   LEV.shake *= .9; if (LEV.shake > .3) g.translate((Math.random() - .5) * LEV.shake, (Math.random() - .5) * LEV.shake);
   // Himmel
@@ -9600,8 +9576,7 @@ function evDraw() {
   g.fillStyle = sk[0]; g.fillRect(-W * 2, -H * 2, W * 5, H * 1.6); g.fillStyle = '#07040f'; g.fillRect(-W * 2, H * .8, W * 5, H * 3);
   // Kristall
   const cx = W / 2, cy = H * .27, R = Math.min(W, H) * .11;
-  if (ph === 0 || ph === 4 || (ph === 1 && t < 62)) evCrystal(g, cx, cy, R * (ph === 4 ? 1.35 : 1), t, ph === 4, ph === 0 ? (t > 36 && evH(Math.floor(t * 8)) < .25) : false);
-  if (ph === 1 && t < 70) { const k = (t - 60) / 10; g.strokeStyle = `rgba(255,255,255,${1 - k})`; g.lineWidth = 2; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R * (1 + k * 6), cy + Math.sin(a) * R * (1 + k * 6)); g.stroke(); } }
+  if (ph === 4) evCrystal(g, cx, cy, R * (ph === 4 ? 1.35 : 1), t, ph === 4, ph === 0 ? (t > 36 && evH(Math.floor(t * 8)) < .25) : false);
   // Stadt
   const by = H * .8; LEV.bld.forEach((b, i) => {
     g.fillStyle = '#0a0716'; g.fillRect(b.x, by - b.h, b.w, b.h + H);
@@ -9610,27 +9585,20 @@ function evDraw() {
     g.fillStyle = b.c; g.globalAlpha = .7; g.fillRect(b.x, by - b.h, b.w, 2); g.globalAlpha = 1;
   });
   // Farben fließen zum Boss (Akt 1)
-  if (ph === 1 && t > 86 && t < 140) for (let i = 0; i < 40; i++) { const k = ((t * .4 + evH(i)) % 1), sx = evH(i + 3) * W, sy = by - evH(i + 7) * H * .3; g.fillStyle = ['#ff3fa4', '#3fd4ff', '#ffd23f', '#3fff9b'][i % 4]; g.globalAlpha = 1 - k; g.beginPath(); g.arc(sx + (cx - sx) * k, sy + (cy - sy) * k, 3, 0, 7); g.fill(); } g.globalAlpha = 1;
   // Boss
-  if (ph === 1 && t >= 66) evBoss(g, cx, cy, R * 1.6 * Math.min(1, (t - 66) / 6), t, 1, (t > 72 && t < 92) || (t > 118 && t < 126));
-  if (ph === 2) evBoss(g, W * .84, H * .16, R * .7, t, t > 320 ? .5 + .5 * Math.sin(t * 30) : .55, t > 343 && t < 349);
   let hp = 1;
-  if (ph === 3) { hp = Math.max(.05, 1 - (t - 364) / 124); const s = t - 360, atk = s > 10 && ((s - 10) % 14) < 1.6, sz = R * 1.9 * (1 + .04 * Math.sin(t * 4));
-    evBoss(g, cx + Math.sin(t * .7) * W * .12, cy + Math.cos(t * 1.1) * 18, sz, t, 1, (t > 390 && t < 396) || (t > 448 && t < 455) || atk);
-    if (atk) { const k = ((s - 10) % 14) / 1.6; g.strokeStyle = `rgba(255,40,80,${1 - k})`; g.lineWidth = 10 * (1 - k) + 2; g.beginPath(); g.arc(cx, cy, k * Math.max(W, H), 0, 7); g.stroke(); if (k < .1) LEV.shake = 16; }
-    if (Math.random() < .5) LEV.beams.push({ x: Math.random() * W, t0: t, c: ['#3fd4ff', '#ffd23f', '#ff3fa4', '#3fff9b'][Math.floor(Math.random() * 4)] }); }
   // Bühne + NOVA
-  if (ph === 2 || (ph === 1 && t > 148)) { const k = ph === 1 ? clamp01((t - 148) / 26) : 1; evStage(g, W, H, t, k, pulse, loud); }
+  if (t >= 6 && t < 548) evStage(g, W, H, t, clamp01((t - 6) / 18) * (t > 540 ? clamp01((548 - t) / 8) : 1), pulse, loud);
   // Strahlen
   g.globalCompositeOperation = 'lighter';
-  const bx = ph === 3 ? cx + Math.sin(t * .7) * W * .12 : cx, byy = ph === 3 ? cy + Math.cos(t * 1.1) * 18 : cy;
+  const bx = cx, byy = cy;
   LEV.beams = LEV.beams.filter(b => t - b.t0 < .35); LEV.beams.forEach(b => { const k = (t - b.t0) / .35; g.strokeStyle = b.c; g.globalAlpha = 1 - k; g.lineWidth = b.me ? 7 : 3; g.beginPath(); g.moveTo(b.x, H); g.lineTo(bx + (b.x - bx) * .05, byy); g.stroke(); g.lineWidth = b.me ? 2 : 1; g.strokeStyle = '#fff'; g.stroke(); });
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   // Walzen
-  if (t >= 470 && t < 506) evReels(g, cx, H * .5, Math.min(W * .26, 140), t);
+  if (t >= 478 && t < 512) evReels(g, cx, H * .42, Math.min(W * .26, 140), t);
   // Explosion & Feuerwerk
-  if (t >= 500 && t < 504) { g.fillStyle = `rgba(255,255,255,${clamp01(1 - (t - 500) / 2.5)})`; g.fillRect(0, 0, W, H); }
-  if (ph === 4 && t < 565 && Math.random() < (t < 512 ? .25 : .08)) evFirework(W, H);
+  if (t >= 540 && t < 543) { g.fillStyle = `rgba(255,255,255,${clamp01(1 - (t - 540) / 2.5)})`; g.fillRect(-W, -H, W * 3, H * 3); }
+  if ((ph === 4 && t < 572 && Math.random() < (t < 548 ? .25 : .08)) || (LEV.drop && evShowSec(t - EV_S0).k === 'd3' && Math.random() < .05)) evFirework(W, H);
   LEV.fw = LEV.fw.filter(p => p.l > 0); g.globalCompositeOperation = 'lighter';
   LEV.fw.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .985; p.l -= p.d; g.globalAlpha = clamp01(p.l); g.fillStyle = p.c; g.fillRect(p.x, p.y, 2.6, 2.6); });
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -9638,8 +9606,8 @@ function evDraw() {
   evCrowd(g, W, H, t, loud ? Math.max(pulse * .5, LEV.ke || 0) * 1.6 : .15);
   // ⬛ ab hier Bildschirm-Koordinaten (Blitze, Emojis)
   g.setTransform(LEV.dpr, 0, 0, LEV.dpr, 0, 0);
-  if (ph === 2) { const sc = evShowSec(t - 180); if (/^d/.test(sc.k)) { if (sc.rel < .8) { g.fillStyle = `rgba(255,255,255,${(1 - sc.rel / .8) * .9})`; g.fillRect(0, 0, W, H); } g.fillStyle = `hsla(${(t * 90) % 360},100%,60%,${(LEV.ke || 0) * .14})`; g.fillRect(0, 0, W, H); } if (sc.k === 'gap') { g.fillStyle = 'rgba(0,0,0,.85)'; g.fillRect(0, 0, W, H); } }
-  if (ph === 3 && t < 470) { g.fillStyle = `rgba(255,30,80,${(LEV.ke || 0) * .08})`; g.fillRect(0, 0, W, H); }
+  if (ph === 2) { const sc = evShowSec(t - EV_S0); if (/^d/.test(sc.k)) { if (sc.rel < .8) { g.fillStyle = `rgba(255,255,255,${(1 - sc.rel / .8) * .9})`; g.fillRect(0, 0, W, H); } g.fillStyle = `hsla(${(t * 90) % 360},100%,60%,${(LEV.ke || 0) * .14})`; g.fillRect(0, 0, W, H); } if (sc.k === 'gap') { g.fillStyle = 'rgba(0,0,0,.85)'; g.fillRect(0, 0, W, H); } }
+  if (t >= 504 && t < 526) { g.font = '30px system-ui'; g.textAlign = 'center'; for (let i = 0; i < 46; i++) { const sp = 160 + evH(i + 7) * 260, y = ((t - 504) * sp + evH(i + 3) * H * 1.2) % (H + 60) - 60; g.globalAlpha = t > 522 ? (526 - t) / 4 : 1; g.fillText(i % 3 ? '🪙' : '💵', evH(i) * W, y); } g.globalAlpha = 1; }
   const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
   // Tipp-Emojis
   LEV.fx = LEV.fx.filter(f => t - f.t0 < 2); g.textAlign = 'center'; LEV.fx.forEach(f => { const k = (t - f.t0) / 2; g.globalAlpha = 1 - k; g.font = `${f.s}px system-ui`; g.fillText(f.e, f.x + Math.sin(k * 6 + f.x) * 12, f.y - k * 160); }); g.globalAlpha = 1;
@@ -9648,25 +9616,18 @@ function evDraw() {
 function evCam(t, W, H) { // 🎥 Kamerafahrten, Zooms und Beat-Punches
   const ks = LEV.kicks || []; let kt = null; for (let i = ks.length - 1; i >= 0; i--) if (ks[i] <= t + .02) { kt = ks[i]; break; }
   const ke = kt != null && t - kt < 1 ? Math.exp(-(t - kt) * 9) : 0, lerp = (a, b, k) => a + (b - a) * clamp01(k), ez = k => { k = clamp01(k); return k * k * (3 - 2 * k); };
-  let z = 1, r = 0, fx = W / 2, fy = H / 2; const cy = H * .27, sy = H * .62;
-  if (t < 60) { z = 1 + ez(t / 58) * .22; fy = lerp(H / 2, H * .38, t / 58); }
-  else if (t < 66) { const k = t - 60; z = 1.22 + Math.exp(-k * 1.6) * .6; r = Math.sin(k * 23) * .05 * Math.exp(-k * .8); fy = H * .38; }
-  else if (t < 100) { const k = ez((t - 66) / 8), out = ez((t - 92) / 8); z = lerp(1.1, 1.55, k) - out * .5; fy = lerp(H * .4, cy, k); fy = lerp(fy, H / 2, out); r = Math.sin(t * .6) * .03 * k; if (t > 72 && t < 92) z += Math.sin(t * 9) * .01; }
-  else if (t < 148) { z = 1.06 + Math.sin(t * .25) * .03; r = Math.sin(t * .2) * .02; if (evH(Math.floor(t * 2.5)) < .06) { z += .25; r += .06; } }
-  else if (t < 180) { const k = ez((t - 148) / 22); z = lerp(1.35, 1.05, k); fy = lerp(H * .3, H * .55, k); if (t > 162 && t < 166) z += Math.exp(-(t - 162) * 2) * .3; if (t > 170) { z = lerp(1.05, 1.28, ez((t - 170) / 10)); fy = lerp(H * .55, sy, ez((t - 170) / 10)); } }
-  else if (t < 360) { const sc = evShowSec(t - 180), r0 = sc.rel, bar = Math.floor(t / 2);
-    if (sc.k === 'b1' || sc.k === 'b2' || sc.k === 'b3') { const len = sc.k === 'b3' ? 6 : 16; z = lerp(1.05, 1.55, ez(r0 / len)); fy = lerp(H / 2, sy, ez(r0 / len)); r = Math.sin(t * 1.5) * .02 * (r0 / len); }
-    else if (/^d/.test(sc.k)) { const lv = sc.k === 'd1' ? 1 : sc.k === 'd2' ? 1.4 : 1.8; z = 1.04 + ke * .1 * lv + (r0 < .6 ? (1 - r0 / .6) * .6 : 0); r = Math.sin(t * 1.1) * .03 * lv; const wb = (t % 8); if (wb < .5) r += (bar % 8 < 4 ? 1 : -1) * .14 * (1 - wb / .5) * lv; if (sc.k !== 'd1' && bar % 4 === 2) { fx = W / 2 + Math.sin(t * 2) * W * .04; fy = H * .56; z += .15; } }
-    else if (sc.k === 'br') { z = 1.32 + Math.sin(t * .4) * .05; fy = sy; r = Math.sin(t * .5) * .05; }
-    else if (sc.k === 'gap') { z = 1.7; fy = sy; }
+  let z = 1, r = 0, fx = W / 2, fy = H / 2; const sy = H * .62;
+  if (t < EV_S0) { const k = ez(t / 24); z = lerp(1.5, 1.05, k); fy = lerp(H * .2, H * .55, k); r = (1 - k) * .06; if (t > 24) { z = lerp(1.05, 1.3, ez((t - 24) / 6)); fy = lerp(H * .55, sy, ez((t - 24) / 6)); } }
+  else if (t < 540) { const sc = evShowSec(t - EV_S0), r0 = sc.rel, bar = Math.floor(t / 2);
+    if (sc.k === 'b1' || sc.k === 'b2' || sc.k === 'b3') { const len = sc.k === 'b3' ? 6 : 16; z = lerp(1.05, 1.6, ez(r0 / len)); fy = lerp(H / 2, sy, ez(r0 / len)); r = Math.sin(t * 1.5) * .025 * (r0 / len); }
+    else if (/^d/.test(sc.k)) { const lv = sc.k === 'd1' ? 1 : sc.k === 'd2' ? 1.4 : 1.8; z = 1.04 + ke * .1 * lv + (r0 < .6 ? (1 - r0 / .6) * .6 : 0); r = Math.sin(t * 1.1) * .03 * lv; const wb = (t % 8); if (wb < .5) r += (bar % 8 < 4 ? 1 : -1) * .14 * (1 - wb / .5) * lv;
+      const cyc = bar % 8; if (cyc === 2 || cyc === 3) { fy = sy - H * .06; z += .32; fx = W / 2 + Math.sin(t * 2) * W * .03; } else if (cyc === 6) { z += .18; fx = W * .3; fy = H * .7; } else if (cyc === 7) { z += .18; fx = W * .7; fy = H * .7; } }
+    else if (sc.k === 'br') { z = 1.32 + Math.sin(t * .4) * .05; fy = sy - H * .04; r = Math.sin(t * .5) * .05; }
+    else if (sc.k === 'gap') { z = 1.8; fy = sy - H * .08; }
+    else if (sc.k === 'reel') { const k = ez(r0 / 4); z = lerp(1.1, 1.45, k); fy = lerp(H / 2, H * .42, k); [496, 500, 504].forEach(x => { if (t >= x && t < x + 1) z += Math.exp(-(t - x) * 5) * .35; }); r = Math.sin(t * 3) * .01 * k; }
     else if (sc.k === 'out') { z = 1 + Math.exp(-r0 * 1.5) * .5; }
-    else { z = 1.08; if (t > 342 && t < 350) { const k = ez((t - 342) / 1.5) * (1 - ez((t - 348) / 2)); z = lerp(1.08, 1.9, k); fx = lerp(W / 2, W * .84, k); fy = lerp(H / 2, H * .18, k); r = Math.sin(t * 13) * .02 * k; } }
   }
-  else if (t < 500) { const bx = W / 2 + Math.sin(t * .7) * W * .12, by = cy + Math.cos(t * 1.1) * 18, s = t - 360;
-    if (t < 470) { z = 1.12 + ke * .07; fx = lerp(W / 2, bx, .6); fy = lerp(H / 2, by, .45); r = Math.sin(t * .8) * .025; if (s > 10 && (s - 10) % 14 < 1) z += (1 - (s - 10) % 14) * .25; if (t < 364) z = lerp(1.6, 1.12, ez((t - 360) / 4)); }
-    else { const k = ez((t - 470) / 6); z = lerp(1.1, 1.5, k); fy = lerp(H / 2, H * .5, k); [490, 494, 498].forEach(x => { if (t >= x && t < x + 1) z += Math.exp(-(t - x) * 5) * .35; }); r = Math.sin(t * 3) * .01 * k; } }
-  else if (t < 512) { const k = t - 500; z = 1 + Math.exp(-k * .9) * 1.2; r = Math.exp(-k * .7) * .7 * Math.sin(k * 2.5); fy = lerp(H * .5, H * .4, k / 6); }
-  else { z = 1.2 - ez((t - 512) / 70) * .18; r = Math.sin(t * .15) * .03; fy = H * .42; }
+  else { const k = t - 540; z = 1.25 - ez(k / 40) * .2 + Math.exp(-k * 1.2) * .5; r = Math.sin(t * .15) * .03 + Math.exp(-k * .8) * .3 * Math.sin(k * 3); fy = H * .42; }
   if (W < H) { z = 1 + (z - 1) * .55; r *= .7; } // Hochformat: sanfter zoomen
   return { z: Math.max(1, z), r, fx, fy, ke };
 }
@@ -9699,20 +9660,59 @@ function evStage(g, W, H, t, k, pulse, loud) {
       g.strokeStyle = ['#ff3fa4', '#3fd4ff', '#3fff9b', '#ffd23f'][(i + Math.floor(t)) % 4]; g.globalAlpha = .35 + .5 * pulse; g.lineWidth = 3; g.beginPath(); g.moveTo(ox, sy); g.lineTo(ox + Math.cos(ang) * L, sy + Math.sin(ang) * L); g.stroke(); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   // Bildschirm hinten
-  g.fillStyle = '#120a24'; g.fillRect(sx + sw * .2, sy - H * .32, sw * .6, H * .17);
-  g.fillStyle = `hsl(${(t * 40) % 360},90%,${50 + pulse * 15}%)`; g.globalAlpha = .25 + .2 * pulse; g.fillRect(sx + sw * .2 + 4, sy - H * .32 + 4, sw * .6 - 8, H * .17 - 8); g.globalAlpha = 1;
-  g.fillStyle = '#fff'; g.font = `900 ${Math.round(H * .07)}px system-ui`; g.textAlign = 'center'; g.fillText('NOVA', W / 2, sy - H * .2);
+  g.fillStyle = '#120a24'; g.fillRect(sx + sw * .2, sy - H * .45, sw * .6, H * .14);
+  g.fillStyle = `hsl(${(t * 40) % 360},90%,${50 + pulse * 15}%)`; g.globalAlpha = .25 + .2 * pulse; g.fillRect(sx + sw * .2 + 4, sy - H * .45 + 4, sw * .6 - 8, H * .14 - 8); g.globalAlpha = 1;
+  g.fillStyle = '#fff'; g.font = `900 ${Math.round(Math.min(H * .07, sw * .13))}px system-ui`; g.textAlign = 'center'; g.fillText('BLAZE', W / 2, sy - H * .355);
   // Truss
-  g.strokeStyle = '#5a5a6e'; g.lineWidth = 4; [[sx, sy], [sx + sw, sy]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - H * .38); g.stroke(); }); g.beginPath(); g.moveTo(sx, sy - H * .38); g.lineTo(sx + sw, sy - H * .38); g.stroke();
-  for (let i = 0; i < 6; i++) { const lx = sx + sw * (i + .5) / 6; g.fillStyle = ['#ff3fa4', '#3fd4ff', '#ffd23f'][i % 3]; g.globalAlpha = .4 + .6 * pulse; g.beginPath(); g.arc(lx, sy - H * .38 + 8, 5, 0, 7); g.fill(); g.globalAlpha = 1; }
+  g.strokeStyle = '#5a5a6e'; g.lineWidth = 4; [[sx, sy], [sx + sw, sy]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - H * .5); g.stroke(); }); g.beginPath(); g.moveTo(sx, sy - H * .5); g.lineTo(sx + sw, sy - H * .5); g.stroke();
+  for (let i = 0; i < 6; i++) { const lx = sx + sw * (i + .5) / 6; g.fillStyle = ['#ff3fa4', '#3fd4ff', '#ffd23f'][i % 3]; g.globalAlpha = .4 + .6 * pulse; g.beginPath(); g.arc(lx, sy - H * .5 + 8, 5, 0, 7); g.fill(); g.globalAlpha = 1; }
   // Boden
   const fl = g.createLinearGradient(0, sy, 0, sy + 30); fl.addColorStop(0, '#3a2a5a'); fl.addColorStop(1, '#120a24'); g.fillStyle = fl; g.fillRect(sx - 20, sy, sw + 40, H);
   g.fillStyle = '#3fd4ff'; g.globalAlpha = .6 + .4 * pulse; g.fillRect(sx - 20, sy, sw + 40, 3); g.globalAlpha = 1;
   // Boxen
   [sx + 8, sx + sw - 48].forEach(x => { g.fillStyle = '#16121f'; g.fillRect(x, sy - 70, 40, 70); g.fillStyle = '#2a2438'; g.beginPath(); g.arc(x + 20, sy - 20, 13 + pulse * 2, 0, 7); g.fill(); g.beginPath(); g.arc(x + 20, sy - 52, 8 + pulse, 0, 7); g.fill(); });
+  // 🔥 Pyro-Säulen
+  if (LEV.drop || (t >= 504 && t < 536)) { const ke = LEV.ke || 0, sc = evShowSec(t - EV_S0), st = sc.rel < 1.2 ? 1.6 - sc.rel / 2 : 0; g.globalCompositeOperation = 'lighter';
+    [sx + 26, sx + sw - 26, sx + sw * .3, sx + sw * .7].forEach((fx, i) => { if (i > 1 && sc.k !== 'd3' && !st) return; const fh = H * (.12 + .22 * Math.max(ke, st)) * (.8 + .4 * evH(Math.floor(t * 20) + i)); if (fh < H * .13 && !st && ke < .2) return;
+      const gr = g.createLinearGradient(0, sy, 0, sy - fh); gr.addColorStop(0, 'rgba(255,240,180,.95)'); gr.addColorStop(.3, 'rgba(255,150,30,.8)'); gr.addColorStop(.7, 'rgba(255,50,0,.45)'); gr.addColorStop(1, 'rgba(255,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(fx - 14, sy); for (let k = 0; k <= 8; k++) { const yy = sy - fh * k / 8, w = 14 * (1 - k / 9) + Math.sin(t * 25 + k + i) * 5; g.lineTo(fx - w, yy); } for (let k = 8; k >= 0; k--) { const yy = sy - fh * k / 8, w = 14 * (1 - k / 9) + Math.sin(t * 23 + k * 1.3 + i) * 5; g.lineTo(fx + w, yy); } g.fill(); });
+    g.globalCompositeOperation = 'source-over'; }
   // Spotlight
-  if (t > 160) { const sp = g.createRadialGradient(W / 2, sy - H * .1, 10, W / 2, sy - H * .1, H * .25); sp.addColorStop(0, 'rgba(255,255,255,.22)'); sp.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sp; g.beginPath(); g.moveTo(W / 2 - 30, 0); g.lineTo(W / 2 + 30, 0); g.lineTo(W / 2 + H * .14, sy); g.lineTo(W / 2 - H * .14, sy); g.fill(); }
-  if (t > 160) evNova(g, W / 2 + Math.sin(t * 1.6) * 10, sy, H * .2, t, pulse);
+  if (t > 24) { const sp = g.createRadialGradient(W / 2, sy - H * .1, 10, W / 2, sy - H * .1, H * .25); sp.addColorStop(0, 'rgba(255,255,255,.22)'); sp.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sp; g.beginPath(); g.moveTo(W / 2 - 30, 0); g.lineTo(W / 2 + 30, 0); g.lineTo(W / 2 + H * .14, sy); g.lineTo(W / 2 - H * .14, sy); g.fill(); }
+  if (t > 24) evBlaze(g, W / 2 + Math.sin(t * 1.3) * W * .06, sy, H * .22, t, pulse);
+}
+function evBlaze(g, x, y, h, t, pulse) { // 🎤 eigener Rapper „BLAZE“
+  const ke = LEV.ke || 0, drop = LEV.drop, jump = drop ? ke * h * .1 : Math.abs(Math.sin(t * Math.PI)) * h * .015, shout = LEV.callOn, lean = drop ? Math.sin(t * Math.PI) * .06 : Math.sin(t * 1.2) * .03;
+  g.save(); g.translate(x, y - jump); g.rotate(lean);
+  const gl = g.createRadialGradient(0, -h * .5, 0, 0, -h * .5, h); gl.addColorStop(0, 'rgba(255,140,40,.28)'); gl.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, -h * .5, h, 0, 7); g.fill();
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  // Beine (Cargo) + Sneaker
+  const st = drop ? Math.sin(t * Math.PI * 2) * h * .04 : 0;
+  g.strokeStyle = '#3a3f2a'; g.lineWidth = h * .085; g.beginPath(); g.moveTo(-h * .07, -h * .42); g.lineTo(-h * .1 - st, -h * .05); g.moveTo(h * .07, -h * .42); g.lineTo(h * .11 + st, -h * .05); g.stroke();
+  g.fillStyle = '#f2f2f2'; g.beginPath(); g.ellipse(-h * .12 - st, -h * .025, h * .07, h * .032, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(h * .13 + st, -h * .025, h * .07, h * .032, 0, 0, 7); g.fill();
+  g.fillStyle = '#ff3b30'; g.fillRect(-h * .17 - st, -h * .03, h * .1, h * .012); g.fillRect(h * .08 + st, -h * .03, h * .1, h * .012);
+  // Puffer-Jacke
+  g.fillStyle = '#111114'; g.beginPath(); g.moveTo(-h * .17, -h * .74); g.quadraticCurveTo(-h * .23, -h * .55, -h * .17, -h * .38); g.lineTo(h * .17, -h * .38); g.quadraticCurveTo(h * .23, -h * .55, h * .17, -h * .74); g.closePath(); g.fill();
+  g.strokeStyle = '#2b2b33'; g.lineWidth = 2; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(-h * .19, -h * (.74 - i * .09)); g.lineTo(h * .19, -h * (.74 - i * .09)); g.stroke(); }
+  g.strokeStyle = '#ff7a1a'; g.globalAlpha = .6 + .4 * pulse; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -h * .74); g.lineTo(0, -h * .38); g.stroke(); g.globalAlpha = 1;
+  // Goldkette
+  g.strokeStyle = '#ffd23f'; g.lineWidth = h * .018; g.beginPath(); g.arc(0, -h * .74, h * .09, Math.PI * .15, Math.PI * .85); g.stroke(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, -h * .63, h * .03, 0, 7); g.fill();
+  g.fillStyle = '#111'; g.font = `900 ${Math.round(h * .035)}px system-ui`; g.textAlign = 'center'; g.fillText('G', 0, -h * .62);
+  // Arme: links winkt/zeigt, rechts Mikro (bei Ansagen/Drops hoch)
+  g.strokeStyle = '#111114'; g.lineWidth = h * .065;
+  const lu = drop ? -h * (.98 + .12 * ke) : -h * (.6 + Math.abs(Math.sin(t * 2)) * .2), lx = drop ? -h * .26 : -h * .3;
+  g.beginPath(); g.moveTo(-h * .15, -h * .7); g.lineTo(-h * .25, drop ? -h * .85 : -h * .56); g.lineTo(lx, lu); g.stroke(); g.fillStyle = '#8a5a3c'; g.beginPath(); g.arc(lx, lu, h * .032, 0, 7); g.fill();
+  const mu = shout ? -h * 1.02 : drop ? -h * .84 : -h * .82, mx = shout ? h * .16 : h * .07;
+  g.beginPath(); g.moveTo(h * .15, -h * .7); g.lineTo(h * .24, -h * .6); g.lineTo(mx, mu); g.stroke(); g.fillStyle = '#8a5a3c'; g.beginPath(); g.arc(mx, mu, h * .032, 0, 7); g.fill();
+  g.fillStyle = '#1b1b1b'; g.save(); g.translate(mx, mu); g.rotate(shout ? -.5 : -.9); g.fillRect(-h * .012, -h * .09, h * .024, h * .09); g.fillStyle = '#c0c0c8'; g.beginPath(); g.arc(0, -h * .1, h * .028, 0, 7); g.fill(); g.restore();
+  // Kopf: Mütze + Neon-Visor
+  g.fillStyle = '#8a5a3c'; g.beginPath(); g.ellipse(0, -h * .83, h * .085, h * .1, 0, 0, 7); g.fill();
+  g.fillStyle = '#c2181f'; g.beginPath(); g.ellipse(0, -h * .9, h * .095, h * .065, 0, Math.PI, 0); g.fill(); g.fillRect(-h * .095, -h * .905, h * .19, h * .03);
+  g.fillStyle = '#e0e0e0'; g.fillRect(-h * .095, -h * .88, h * .19, h * .012);
+  g.fillStyle = `hsl(${(t * 80) % 360},100%,60%)`; g.globalAlpha = .9; g.beginPath(); g.roundRect ? g.roundRect(-h * .085, -h * .855, h * .17, h * .035, h * .015) : g.rect(-h * .085, -h * .855, h * .17, h * .035); g.fill(); g.globalAlpha = 1;
+  g.fillStyle = '#2a120a'; g.beginPath(); g.ellipse(0, -h * .775, h * .028, h * (shout ? .022 : .006), 0, 0, 7); g.fill();
+  g.restore();
+  if (shout) { g.fillStyle = '#ffd23f'; g.globalAlpha = .8; g.font = `900 ${Math.round(h * .12)}px system-ui`; g.textAlign = 'center'; g.fillText('!!', x + h * .32, y - h * (1.05 + (t % .5))); g.globalAlpha = 1; }
 }
 function evNova(g, x, y, h, t, pulse) {
   const sing = evNoteAt(t), sway = Math.sin(t * Math.PI) * .08, flick = evH(Math.floor(t * 20)) < .03;
@@ -9745,14 +9745,14 @@ function evNova(g, x, y, h, t, pulse) {
   if (0) { g.fillStyle = '#7fe8ff'; g.globalAlpha = .7; g.font = `${Math.round(h * .14)}px system-ui`; g.fillText(['♪', '♫', '♬'][Math.floor(t * 2) % 3], x + h * .3 + Math.sin(t * 3) * 6, y - h * (.95 + (t % 1) * .3)); g.globalAlpha = 1; }
 }
 function evReels(g, x, y, w, t) {
-  const S = ['🍒', '🍋', '🔔', '💎', '⭐', '7'], stops = [490, 494, 498], cw = w / 1.1;
-  g.save(); g.globalAlpha = clamp01((t - 470) / 2) * (t > 503 ? clamp01((506 - t) / 3) : 1);
+  const S = ['🍒', '🍋', '🔔', '💎', '⭐', '7'], stops = [496, 500, 504], cw = w / 1.1;
+  g.save(); g.globalAlpha = clamp01((t - 478) / 2) * (t > 509 ? clamp01((512 - t) / 3) : 1);
   g.fillStyle = 'rgba(10,5,20,.85)'; g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.beginPath(); g.roundRect ? g.roundRect(x - cw * 1.7, y - cw * .7, cw * 3.4, cw * 1.4, 18) : g.rect(x - cw * 1.7, y - cw * .7, cw * 3.4, cw * 1.4); g.fill(); g.stroke();
   for (let i = 0; i < 3; i++) { const rx = x + (i - 1) * cw * 1.1, done = t >= stops[i]; g.save(); g.beginPath(); g.rect(rx - cw / 2, y - cw * .6, cw, cw * 1.2); g.clip(); g.fillStyle = done ? '#2a2008' : '#160d24'; g.fillRect(rx - cw / 2, y - cw * .6, cw, cw * 1.2);
     g.font = `900 ${Math.round(cw * .62)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
     if (done) { const k = clamp01((t - stops[i]) / .3); g.fillStyle = '#ffd23f'; g.fillText('7', rx, y + (1 - k) * 20); } else { const off = (t * 14 + i * .37) % 1; for (let j = -1; j < 2; j++) { g.fillStyle = '#fff'; g.fillText(S[(Math.floor(t * 14) + j + i * 2) % S.length], rx, y + (j + off) * cw * .8); } }
     g.restore(); }
-  if (t >= 498) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,210,60,${.3 + .3 * Math.sin(t * 20)})`; g.fillRect(x - cw * 1.7, y - 3, cw * 3.4, 6); }
+  if (t >= 504) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,210,60,${.3 + .3 * Math.sin(t * 20)})`; g.fillRect(x - cw * 1.7, y - 3, cw * 3.4, 6); }
   g.restore(); g.textBaseline = 'alphabetic';
 }
 function evFirework(W, H) { const x = W * (.15 + Math.random() * .7), y = H * (.1 + Math.random() * .35), c = ['#ff3fa4', '#3fd4ff', '#ffd23f', '#3fff9b', '#b45cff', '#fff'][Math.floor(Math.random() * 6)], n = 60;
@@ -9775,27 +9775,27 @@ function evHud(t, hp) {
   // Story-Text
   let cur = null; for (const s of EV_SAY) if (t >= s[0] && t < s[0] + 7) cur = s;
   const sb = $e('#evSay'); const key = cur ? cur[0] : -1;
-  if (key !== LEV.lastSay) { LEV.lastSay = key; if (cur) { sb.className = 'evSay ' + cur[2]; sb.innerHTML = `${cur[2] === 'b' ? '<small>GLITCH-LORD</small>' : cur[2] === 'nova' ? '<small>NOVA</small>' : ''}<span></span>`; sb.dataset.full = cur[1]; sb.style.opacity = 1; } else sb.style.opacity = 0; }
+  if (key !== LEV.lastSay) { LEV.lastSay = key; if (cur) { sb.className = 'evSay ' + cur[2]; sb.innerHTML = `${cur[2] === 'nova' ? '<small>BLAZE</small>' : ''}<span></span>`; sb.dataset.full = cur[1]; sb.style.opacity = 1; } else sb.style.opacity = 0; }
   if (cur) { const sp = sb.querySelector('span'), n = Math.floor((t - cur[0]) * 32); const tx = cur[1].slice(0, n); if (sp.textContent !== tx) sp.textContent = tx; if (t - cur[0] > 6.3) sb.style.opacity = 0; }
   // Countdown
   const cd = $e('#evCd'); const cdn = t >= 55 && t < 60 ? 60 - Math.floor(t) : 0; cd.textContent = cdn || ''; cd.style.opacity = cdn ? 1 : 0; cd.style.transform = `translate(-50%,-50%) scale(${cdn ? 1 + (1 - (t % 1)) * .6 : 1})`;
   // 📣 Hype-Ansagen (riesige Schrift)
-  const ca = $e('#evCall'); let cc = null; for (const c of EV_CALL) if (t >= c[0] && t < c[0] + (c[2] || 1.6)) cc = c; LEV.callOn = !!cc && t >= 180 && t < 330;
+  const ca = $e('#evCall'); let cc = null; for (const c of EV_CALL) if (t >= c[0] && t < c[0] + (c[2] || 1.6)) cc = c; LEV.callOn = !!cc && t >= EV_S0 && t < 540;
   const ck = cc ? cc[0] : -1; if (ck !== LEV.lastCall) { LEV.lastCall = ck; if (cc) { ca.textContent = cc[1]; ca.style.color = cc[3] || ''; try { ca.animate([{ transform: 'translate(-50%,-50%) scale(2.6) rotate(-8deg)', opacity: 0, filter: 'blur(12px)' }, { transform: 'translate(-50%,-50%) scale(.92) rotate(2deg)', opacity: 1, filter: 'blur(0)', offset: .35 }, { transform: 'translate(-50%,-50%) scale(1) rotate(0)', opacity: 1, offset: .8 }, { transform: 'translate(-50%,-50%) scale(1.15)', opacity: 0 }], { duration: (cc[2] || 1.6) * 1000, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' }); } catch (e) { ca.style.opacity = 1; } } else { ca.style.opacity = 0; ca.getAnimations && ca.getAnimations().forEach(a => a.cancel()); } }
-  LEV.drop = t >= 180 && t < 360 && /^d/.test(evShowSec(t - 180).k);
+  LEV.drop = t >= EV_S0 && t < 540 && /^d/.test(evShowSec(t - EV_S0).k);
   // Songtitel
-  $e('#evSong').style.opacity = t >= 181 && t < 193 ? 1 : 0;
+  $e('#evSong').style.opacity = t >= 31 && t < 43 ? 1 : 0;
   evCtlUpd(t);
   // Boss-HP
-  const hb = $e('#evHp'); hb.style.opacity = t >= 360 && t < 501 ? 1 : 0; if (t >= 360) $e('#evHpI').style.width = (t >= 500 ? 0 : hp * 100).toFixed(1) + '%';
+  const hb = $e('#evHp'); hb.style.opacity = 0; if (0) $e('#evHpI').style.width = (t >= 500 ? 0 : hp * 100).toFixed(1) + '%';
   // Tipp-Hinweis
-  const th = $e('#evTap'); const tapOn = (t >= 192 && t < 316) || (t >= 355 && t < 498); th.style.opacity = tapOn ? 1 : 0; th.textContent = t >= 355 ? `⚡ TIPPEN = Glücksstrahl abfeuern · ${LEV.taps} Treffer` : '👏 Tippen zum Mitfeiern';
+  const th = $e('#evTap'); const tapOn = t >= EV_S0 + 2 && t < 540; th.style.opacity = tapOn ? 1 : 0; th.textContent = '🔥 Tippen = Pyro & Emojis';
   // Zeit
   const left = Math.max(0, EV_LEN - Math.max(0, t)); $e('#evTime').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
   // Belohnung
-  if (t >= 540 && !LEV.local && !evRwGot()) evReward();
-  if (t >= 540 && LEV.local && !LEV.rwT) { LEV.rwT = 1; $e('#evRw').innerHTML = '<div style="font-size:54px">🎁</div><b>Belohnung</b><div class="rwr"><span>💰 Geld + 🧪 Glückstrank ×10</span><small style="color:#cfcfe8">(Test-Modus – im echten Event bekommt jeder das hier)</small></div>'; }
-  const rw = $e('#evRw'); rw.style.opacity = t >= 541 && t < 556 ? 1 : 0; rw.style.transform = `translate(-50%,-50%) scale(${t >= 541 && t < 556 ? 1 : .7})`;
+  if (t >= 548 && !LEV.local && !evRwGot()) evReward();
+  if (t >= 548 && LEV.local && !LEV.rwT) { LEV.rwT = 1; $e('#evRw').innerHTML = '<div style="font-size:54px">🎁</div><b>Belohnung</b><div class="rwr"><span>💰 Geld + 🧪 Glückstrank ×10</span><small style="color:#cfcfe8">(Test-Modus – im echten Event bekommt jeder das hier)</small></div>'; }
+  const rw = $e('#evRw'); rw.style.opacity = t >= 549 && t < 564 ? 1 : 0; rw.style.transform = `translate(-50%,-50%) scale(${t >= 549 && t < 564 ? 1 : .7})`;
   // Abspann
   const cr = $e('#evCred'); cr.style.opacity = t >= 578 && t < 598 ? 1 : 0;
   if (t >= EV_LEN) evClose();
@@ -9817,11 +9817,14 @@ function evPre(t) {
   else big.style.opacity = 0;
   if (t >= -EV_CD && t < 0) { const g = LEV.g, W = LEV.W, H = LEV.H, f = (-t) % 1; g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(63,212,255,${f})`; g.lineWidth = 6; g.beginPath(); g.arc(W / 2, H / 2, (1 - f) * Math.max(W, H) * .7, 0, 7); g.stroke(); g.strokeStyle = `rgba(255,63,164,${f * .7})`; g.beginPath(); g.arc(W / 2, H / 2, (1 - f) * Math.max(W, H) * .5, 0, 7); g.stroke(); g.globalCompositeOperation = 'source-over'; }
 }
-const EV_CALL = [[183, 'SEID IHR BEREIT?!', 2.4], [188, 'HÄNDE HOCH!', 2], [192.6, '3', .9, '#3fd4ff'], [193.6, '2', .9, '#ff3fa4'], [194.6, '1', .9, '#ffd23f'], [196, 'DROP!!!', 1.8, '#ffd23f'],
-  [212, "LET'S GOOO", 1.6], [228, 'GGAMBLE!!!', 1.8, '#3fd4ff'], [232, 'Durchatmen …', 2.5, '#cfcfe8'], [240, 'LAUTER!!!', 1.8, '#ff3fa4'], [252, 'ICH HÖR EUCH NICHT!', 2], [256.6, '3', .9, '#3fd4ff'], [257.6, '2', .9, '#ff3fa4'], [258.6, '1', .9, '#ffd23f'], [260, 'NOCHMAL!!!', 1.8, '#ffd23f'],
-  [276, 'SPRINGT!!!', 1.6, '#3fff9b'], [290, 'DER GLITCH WACKELT!', 2, '#ff4b6e'], [292, '…', 1.8, '#888'], [294, 'JETZT ALLE ZUSAMMEN', 2.2], [298.4, '1', .8, '#ffd23f'], [299.2, '2', .8, '#ff3fa4'], [300, 'GLITCH BREAKER!!!', 2, '#ffd23f'],
-  [312, 'SCHNELLER!!!', 1.5, '#ff3fa4'], [320, 'LETZTE RUNDE!', 1.8, '#3fd4ff']];
-const EV_CHAP = [[-EV_PRE, '🎬 Video'], [-EV_CD, '🔟 Countdown'], [0, '🌌 Intro'], [60, '👾 Akt 1: Glitch'], [148, '🎤 Bühne'], [180, '🎧 NOVA Show'], [196, '🔥 Drop 1'], [244, '⏫ Build 2'], [260, '🔥 Drop 2'], [292, '💥 Final Drop'], [326, '📖 Story'], [360, '⚔️ Bosskampf'], [466, '🎰 Walzen'], [500, '🎆 Finale'], [540, '🎁 Belohnung'], [575, '🎬 Abspann']];
+const EV_CALL = (() => { const out = [], hype = ['DROP!!!', "LET'S GOOO", 'SPRINGT!!!', 'GGAMBLE!!!'], mid = ['LAUTER!!!', 'HÄNDE HOCH!', 'ICH HÖR EUCH NICHT!', 'SCHNELLER!!!', 'NOCHMAL!!!'];
+  EV_SHOW.forEach(([a, k], i) => { const T = a + EV_S0;
+    if (/^d/.test(k)) { if (EV_SHOW[i - 1] && /^b/.test(EV_SHOW[i - 1][1])) { out.push([T - 3.4, '3', .9, '#3fd4ff'], [T - 2.4, '2', .9, '#ff3fa4'], [T - 1.4, '1', .9, '#ffd23f']); } out.push([T, hype[i % hype.length], 1.8, '#ffd23f'], [T + 16, mid[i % mid.length], 1.8]); }
+    else if (k === 'br') out.push([T + 2, i % 2 ? 'Handylichter an! 📱' : 'Durchatmen …', 2.5, '#cfcfe8']);
+    else if (k === 'b2' || k === 'b1') out.push([T + 4, i % 2 ? 'SEID IHR BEREIT?!' : 'MACHT LAUT!!!', 2.2]);
+    else if (k === 'gap') out.push([T, '…', 1.6, '#888'], [T + 2, 'JETZT ALLE ZUSAMMEN', 2.2]); });
+  out.push([496, '7', .9, '#ffd23f'], [500, '7 7', .9, '#ffd23f'], [504, 'JACKPOT!!! 💰', 2.2, '#ffd23f']); return out.sort((a, b) => a[0] - b[0]); })();
+const EV_CHAP = [[-EV_PRE, '🎬 Video'], [-EV_CD, '🔟 Countdown'], [0, '🌃 Intro'], [30, '🎤 Song 1'], [46, '🔥 Drop 1'], [110, '🔥 Drop 2'], [150, '💥 Drop 3'], [182, '🎤 Song 2'], [214, '🔥 Drop'], [278, '🔥 Drop'], [318, '💥 Drop'], [350, '🎤 Song 3'], [382, '🔥 Drop'], [446, '💥 Drop'], [478, '🎰 Jackpot-Walzen'], [504, '💰 Jackpot-Drop'], [540, '🎆 Finale'], [548, '🎁 Belohnung'], [578, '🎬 Abspann']];
 function evSeek(t) { t = Math.max(-EV_PRE - (LEV.local ? 0 : EV_LOBBY), Math.min(EV_LEN - .5, t)); if (LEV.paused != null) LEV.paused = t; else LEV.start = evNow() - t * 1000; LEV.next = Math.ceil(Math.max(-EV_CD - .5, t) / EV_STEP); LEV.lastSay = -2; LEV.lastCall = -2; LEV.kicks = []; LEV.lastBig = 0; }
 function evPause() { if (LEV.paused != null) { LEV.start = evNow() - LEV.paused * 1000; LEV.paused = null; LEV.next = Math.ceil(Math.max(-EV_CD - .5, evT()) / EV_STEP); } else { LEV.paused = evT(); try { $$('#evVid video', LEV.el).forEach(v => v.pause()); } catch (e) { } } }
 function evCtlUpd(t) { const c = LEV.el && LEV.el.querySelector('#evCtl'); if (!c) return; let ch = EV_CHAP[0][1]; for (const x of EV_CHAP) if (t >= x[0]) ch = x[1]; const a = Math.abs(t), tx = `${t < 0 ? '-' : ''}${Math.floor(a / 60)}:${String(Math.floor(a % 60)).padStart(2, '0')}`;
@@ -9880,18 +9883,18 @@ function evOpen() {
   const me = (S && (S.disp || S.name)) || 'Du';
   LEV.names = [String(me)]; try { if (ONLN && ONLN.nm) [...ONLN.nm].filter(n => n && n !== String(me).toLowerCase()).slice(0, 14).forEach(n => LEV.names.push(n)); } catch (e) { }
   o.innerHTML = `<canvas></canvas>
-    <div class="evTop"><span class="evLive">● LIVE</span><span class="evTi">GGamble Live-Event · Der Jackpot-Kristall</span><span class="evBtn" id="evTime">10:00</span><button class="evBtn" id="evMute">🔊</button>${wartOwnEv() || LEV.local ? `<button class="evBtn" id="evStop">⏹</button>` : ''}</div>
+    <div class="evTop"><span class="evLive">● LIVE</span><span class="evTi">GGamble Live-Konzert · BLAZE</span><span class="evBtn" id="evTime">10:00</span><button class="evBtn" id="evMute">🔊</button>${wartOwnEv() || LEV.local ? `<button class="evBtn" id="evStop">⏹</button>` : ''}</div>
     ${wartOwnEv() || LEV.local ? `<div id="evCtl"><div id="evCT">0:00</div><div class="row"><button data-sk="-60">⏪ 1m</button><button data-sk="-10">◀ 10s</button><button id="evPP">⏸</button><button data-sk="10">10s ▶</button><button data-sk="60">1m ⏩</button></div><select id="evChap">${EV_CHAP.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('')}</select></div>` : ''}
     <div id="evCall"></div>
-    <div id="evLob"><div class="lb1">🎆 LIVE-EVENT 1</div><div class="lb2">Der Jackpot-Kristall</div><div class="lb3" id="evLobT">0:00</div>
+    <div id="evLob"><div class="lb1">🎆 LIVE-EVENT 1</div><div class="lb2">🔥 BLAZE · Live-Konzert</div><div class="lb3" id="evLobT">0:00</div>
       <div class="lb4">🔊 Mach jetzt <b>LAUT!</b><br>🎧 Am besten mit Kopfhörern</div><button id="evJoin">✅ Ich bin bereit – Ton an!</button><div class="lb5" id="evLobN"></div></div>
     <div id="evVid">${EV_VID.map((v, i) => `<video playsinline webkit-playsinline preload="auto" src="${v[0]}" data-i="${i}"></video>`).join('')}</div>
     <div id="evBig"></div><button id="evSndP">🔊 Tippe für Ton!</button>
     <div id="evHp">GLITCH-LORD<div class="bar"><div id="evHpI"></div></div></div>
     <div id="evSay" class="evSay"></div><div id="evCd"></div>
-    <div id="evSong"><small>🎧 NOVA · LIVE</small><b>Glitch Breaker (DJ-Set)</b></div>
+    <div id="evSong"><small>🎤 LIVE</small><b>BLAZE · GGamble City Tour</b></div>
     <div id="evLy"></div><div id="evTap"></div><div id="evRw"></div>
-    <div id="evCred"><h2>Danke, GGamble! 💜</h2><p>Live-Event 1 · Der Jackpot-Kristall</p><p>DJ: NOVA · Set: „Glitch Breaker“</p><p>Bösewicht: Glitch-Lord</p><p>Und ihr – ${LEV.names.length > 1 ? LEV.names.length + ' Spieler live dabei' : 'die Helden von GGamble'}</p></div>`;
+    <div id="evCred"><h2>Danke, GGamble! 🔥</h2><p>Live-Event 1 · BLAZE Live-Konzert</p><p>Auf der Bühne: BLAZE</p><p>Und ihr – ${LEV.names.length > 1 ? LEV.names.length + ' Spieler live dabei' : 'die beste Crowd der Welt'}</p></div>`;
   document.body.appendChild(o); LEV.cv = o.querySelector('canvas'); LEV.g = LEV.cv.getContext('2d'); evResize(); addEventListener('resize', evResize);
   const unlock = () => { try { SND.c().resume(); } catch (x) { } LEV.joined = 1; evAudio(); $$('#evVid video', o).forEach(v => { if (!v.paused) return; v.muted = true; const p = v.play(); if (p) p.then(() => { if (!LEV.vidOn || +v.dataset.i !== LEV.vidI) { v.pause(); } v.muted = false; }).catch(() => { }); });
     const j = $('#evJoin', o); j.textContent = '✅ Du bist dabei! 🔊'; j.classList.add('ok'); $('#evSndP', o).style.display = 'none'; $$('#evVid video', o).forEach(v => v.muted = false); };
@@ -9899,8 +9902,8 @@ function evOpen() {
   const ac = SND.c(); if (LEV.gest || (ac && ac.state === 'running')) unlock(); LEV.gest = 0;
   o.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return; e.preventDefault(); const t = evT(); if (!LEV.joined) LEV.unlock(); if (t < 0) return;
-    if (t >= 355 && t < 500) { LEV.taps++; LEV.beams.push({ x: e.clientX, t0: t, c: '#ffd23f', me: 1 }); LEV.shake = Math.max(LEV.shake, 3); try { if (LEV.ac) { evHat(LEV.ac.currentTime, .12); evOsc(LEV.ac.currentTime, 'square', 880 + Math.random() * 400, .08, .05); } } catch (x) { } }
-    else LEV.fx.push({ x: e.clientX, y: e.clientY, t0: t, e: ['👏', '💜', '🔥', '✨', '🎉', '⭐'][Math.floor(Math.random() * 6)], s: 26 + Math.random() * 14 });
+    LEV.taps++; LEV.fx.push({ x: e.clientX, y: e.clientY, t0: t, e: ['🔥', '🙌', '💥', '⚡', '🎉', '💰'][Math.floor(Math.random() * 6)], s: 28 + Math.random() * 16 });
+    if (LEV.drop) try { if (LEV.ac) evNoise(LEV.ac.currentTime, .12, 'bandpass', 2500, 1, .05); } catch (x) { }
     vib(8);
   });
   $('#evMute', o).onclick = () => { LEV.muted = !LEV.muted; if (LEV.mg) LEV.mg.gain.value = LEV.muted ? 0 : .7; $('#evMute', o).textContent = LEV.muted ? '🔇' : '🔊'; };
@@ -9941,8 +9944,8 @@ function openEvAdm() {
   const now = Date.now(), run = EV_U && now < EV_U + EV_LEN * 1000;
   const o = sheet(`<div class="row sb"><h2>🎆 Live-Events</h2><button class="x" data-close>${icon('x')}</button></div>
     <div class="card" style="background:linear-gradient(135deg,#2a0a3a,#0b1d40);border:1px solid #ff7ad966">
-      <div style="font-size:12px;color:#ff7ad9;font-weight:800;letter-spacing:1px">LIVE-EVENT 1</div><h3 style="margin:4px 0 6px">💎 Der Jackpot-Kristall</h3>
-      <p class="hint" style="margin:0 0 10px">Ablauf: 1,5 Min. vorher Warteraum für alle („Mach laut!“) → dein Video → großer Countdown 10…1 → 10 Minuten Story: Der Glitch-Lord stiehlt die Farben der Stadt, DJ NOVA zündet eine Live-Show mit Trap-Beats, 3 Drops und Kamerafahrten, dann besiegen alle zusammen den Boss mit den heiligen Walzen 7-7-7. Alle Spieler werden reingezogen und können nicht raus. Am Ende bekommt jeder Geld + 🧪 Glückstrank ×10. Alle Geräte gleichen ihre Uhr mit dem Server ab – so sieht jeder alles fast auf die Sekunde gleichzeitig.</p>
+      <div style="font-size:12px;color:#ff7ad9;font-weight:800;letter-spacing:1px">LIVE-EVENT 1</div><h3 style="margin:4px 0 6px">🔥 BLAZE · Live-Konzert</h3>
+      <p class="hint" style="margin:0 0 10px">Ablauf: 1,5 Min. vorher Warteraum für alle („Mach laut!“) → dein Video → großer Countdown 10…1 → 10 Minuten Konzert: Rapper BLAZE, 3 Songs mit Drops, Pyro, Kamerafahrten, Jackpot-Walzen 7-7-7 mit Geldregen, Feuerwerk. Alle Spieler werden reingezogen und können nicht raus. Am Ende bekommt jeder Geld + 🧪 Glückstrank ×10. Alle Geräte gleichen ihre Uhr mit dem Server ab – so sieht jeder alles fast auf die Sekunde gleichzeitig.</p>
       ${run ? `<div class="card tight" style="background:#0008;margin-bottom:10px">🟢 ${now < EV_U ? `Startet in <b>${Math.ceil((EV_U - now) / 60000)} Min.</b>` : 'Läuft gerade!'}</div><button class="btn red w" id="evX">⏹️ Event für alle beenden</button>` :
       `<div class="lbl2" style="margin-top:0">⏰ Auf Uhrzeit festlegen</div><div style="display:flex;gap:8px"><input class="inp" id="evAt" type="datetime-local" style="flex:1"><button class="btn gold" id="evAtGo">Festlegen</button></div>
       <div class="lbl2">… oder starten in</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[2, 5, 10, 15, 30, 60].map(m => `<button class="btn dark" data-m="${m}">${m} Min.</button>`).join('')}</div>`}
