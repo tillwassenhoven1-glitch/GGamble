@@ -9792,6 +9792,7 @@ function evHud(t, hp) {
   // Songtitel
   $e('#evSong').style.opacity = t >= 31 && t < 43 ? 1 : 0;
   evCtlUpd(t);
+  { const sp = $e('#evSndP'); const bad = !LEV.muted && (!LEV.ac || LEV.ac.state !== 'running') && !LEV.vidOn; if (bad) sp.style.display = 'block'; else if (!LEV.vidOn && sp.style.display !== 'none') sp.style.display = 'none'; }
   // Boss-HP
   const hb = $e('#evHp'); hb.style.opacity = 0; if (0) $e('#evHpI').style.width = (t >= 500 ? 0 : hp * 100).toFixed(1) + '%';
   // Tipp-Hinweis
@@ -9875,7 +9876,7 @@ function evCss() {
   #evVid{position:absolute;inset:0;z-index:4;background:#000;display:none}#evVid video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
   #evBig{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;font-weight:900;color:#fff;font-size:min(45vw,330px);line-height:1;text-shadow:0 0 40px #ff3fa4,0 0 90px #3fd4ff;opacity:0}
   #evBig.slam{font-size:min(18vw,150px);letter-spacing:4px;background:linear-gradient(90deg,#ff7ad9,#3fd4ff,#ffd23f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 30px #ff3fa4)}
-  #evSndP{position:absolute;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 50px);z-index:7;display:none;font-size:16px;font-weight:900;padding:12px 18px;border-radius:14px;border:0;background:linear-gradient(90deg,#ff3fa4,#3fd4ff);color:#fff;animation:evBl 1s infinite}
+  #evSndP{position:absolute;right:14px;top:calc(max(10px,env(safe-area-inset-top)) + 48px);z-index:7;display:none;font-size:16px;font-weight:900;padding:12px 18px;border-radius:14px;border:0;background:linear-gradient(90deg,#ff3fa4,#3fd4ff);color:#fff;animation:evBl 1s infinite}
   #evCall{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;width:94%;text-align:center;line-height:1;font-weight:900;font-style:italic;font-size:clamp(34px,9vw,110px);color:#fff;letter-spacing:-1px;text-shadow:0 0 30px #ff3fa4,0 0 60px #3fd4ff,4px 4px 0 #ff3fa4,-4px -4px 0 #3fd4ff;opacity:0}
   #evCtl{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 44px);transform:translateX(-50%);z-index:8;background:rgba(10,6,20,.82);border:1px solid #ffffff33;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;align-items:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   #evCtl .row{display:flex;gap:6px}#evCtl button{background:#2a2140;color:#fff;border:0;border-radius:10px;padding:8px 10px;font-weight:800;font-size:13px}#evCtl #evPP{background:#ffd23f;color:#000;min-width:44px}
@@ -9902,7 +9903,10 @@ function evOpen() {
     <div id="evLy"></div><div id="evTap"></div><div id="evRw"></div>
     <div id="evCred"><h2>Danke, GGamble! 🔥</h2><p>Live-Event 1 · BLAZE Live-Konzert</p><p>Auf der Bühne: BLAZE</p><p>Und ihr – ${LEV.names.length > 1 ? LEV.names.length + ' Spieler live dabei' : 'die beste Crowd der Welt'}</p></div>`;
   document.body.appendChild(o); LEV.cv = o.querySelector('canvas'); LEV.g = LEV.cv.getContext('2d'); evResize(); addEventListener('resize', evResize);
-  const unlock = () => { try { SND.c().resume(); } catch (x) { } LEV.joined = 1; evAudio(); $$('#evVid video', o).forEach(v => { if (!v.paused) return; v.muted = true; const p = v.play(); if (p) p.then(() => { if (!LEV.vidOn || +v.dataset.i !== LEV.vidI) { v.pause(); } v.muted = false; }).catch(() => { }); });
+  const unlock = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (x) { } // 🔊 iPhone/iPad: auch bei Stumm-Schalter
+    try { if (!LEV.sil) { const n = 8000, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+      LEV.sil = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); LEV.sil.loop = true; LEV.sil.setAttribute('playsinline', ''); } LEV.sil.play().catch(() => { }); } catch (x) { }
+    try { const c = SND.c(); c && c.resume && c.resume(); } catch (x) { } LEV.joined = 1; evAudio(); try { if (LEV.ac && LEV.ac.state !== 'running') LEV.ac.resume(); } catch (x) { } $$('#evVid video', o).forEach(v => { if (!v.paused) return; v.muted = true; const p = v.play(); if (p) p.then(() => { if (!LEV.vidOn || +v.dataset.i !== LEV.vidI) { v.pause(); } v.muted = false; }).catch(() => { }); });
     const j = $('#evJoin', o); j.textContent = '✅ Du bist dabei! 🔊'; j.classList.add('ok'); $('#evSndP', o).style.display = 'none'; $$('#evVid video', o).forEach(v => v.muted = false); };
   LEV.unlock = unlock; $('#evJoin', o).onclick = e => { e.stopPropagation(); unlock(); }; $('#evSndP', o).onclick = e => { e.stopPropagation(); unlock(); };
   const ac = SND.c(); if (LEV.gest || (ac && ac.state === 'running')) unlock(); LEV.gest = 0;
@@ -9921,7 +9925,7 @@ function evOpen() {
 const wartOwnEv = () => (typeof ADM_ROLE !== 'undefined' && ADM_ROLE === 'own') || localStorage.getItem('gg_wartOwn') === '1';
 function evKey(e) { if (LEV.el) { e.stopPropagation(); if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); } }
 function evClose(quick) {
-  if (!LEV.el) return; LEV.paused = null; const o = LEV.el; LEV.el = null; cancelAnimationFrame(LEV.raf); clearInterval(LEV.sch); LEV.sch = 0;
+  if (!LEV.el) return; LEV.paused = null; try { LEV.sil && LEV.sil.pause(); } catch (e) { } const o = LEV.el; LEV.el = null; cancelAnimationFrame(LEV.raf); clearInterval(LEV.sch); LEV.sch = 0;
   try { if (LEV.mg) { LEV.mg.gain.cancelScheduledValues(0); LEV.mg.gain.value = 0; LEV.mg.disconnect(); } } catch (e) { } LEV.ac = null; LEV.mg = null;
   removeEventListener('resize', evResize); document.removeEventListener('keydown', evKey, true);
   if (quick) o.remove(); else { o.style.opacity = '0'; setTimeout(() => o.remove(), 1300); setTimeout(() => toast('🎆 Danke fürs Mitmachen beim Live-Event!', 'good', 5000), 1300); }
