@@ -9392,7 +9392,7 @@ async function evSync() { // misst die Server-Uhr auf ~0,1 s genau (Sprung der S
     localStorage.setItem('gg_evoff', Math.round(EV_OFF)); } catch (e) { } }
 const LEV = { start: 0, local: false, el: null, cv: null, g: null, raf: 0, ac: null, mg: null, bus: null, rv: null, dl: null, nb: null, next: 0, sch: 0, muted: false, taps: 0, fx: [], beams: [], fw: [], shake: 0, W: 0, H: 0, dpr: 1, bld: null, stars: null, lastSay: -1, lastLyr: '', names: [] };
 let EV_U = +localStorage.getItem('gg_ev') || 0;
-const evT = () => (evNow() - LEV.start) / 1000;
+const evT = () => LEV.paused != null ? LEV.paused : (evNow() - LEV.start) / 1000;
 const evH = n => { n = Math.sin(n * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); };
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const clamp01 = x => Math.max(0, Math.min(1, x));
@@ -9403,7 +9403,7 @@ const EV_SAY = [
   [60, '💥 KRRRRACK!', 'sys'], [64, '⚠️ SYSTEMFEHLER – KRISTALL BESCHÄDIGT', 'sys'], [72, 'Hahaha … endlich.', 'b'], [78, 'Ich bin der GLITCH-LORD.', 'b'],
   [86, 'Euer Glück … eure Farben … gehören jetzt MIR!', 'b'], [96, 'Die Farben verschwinden aus der Stadt …', 'n'], [106, 'Ohne Farbe kein Glück. Ohne Glück kein Jackpot.', 'n'],
   [118, 'Niemand kann mich aufhalten. NIEMAND!', 'b'], [132, 'Doch tief in der Cloud … antwortet jemand auf das Signal.', 'n'], [144, 'Eine Stimme, die die Farben zurückbringen kann.', 'n'],
-  [156, 'Macht Lärm für …', 'n'], [163, '✨ NOVA ✨', 'big'], [171, 'Hallo GGamble!!! Seid ihr bereit?!', 'nova'],
+  [156, 'Macht Lärm für …', 'n'], [163, '✨ DJ NOVA ✨', 'big'], [171, 'Hallo GGamble!!! Macht LAUT!', 'nova'],
   [328, 'Wooo! Danke, GGamble!', 'nova'], [335, 'Spürt ihr das? Die Farben kommen zurück!', 'nova'], [343, 'NEIN! Das … das kann nicht sein!', 'b'],
   [349, 'Er ist geschwächt – jetzt brauchen wir EUCH alle!', 'nova'], [355, '⚡ TIPPT SO SCHNELL IHR KÖNNT! ⚡', 'sys'],
   [362, 'Feuert den Glücksstrahl auf den Glitch-Lord!', 'nova'], [390, 'Ihr kleinen Würmer!', 'b'], [420, 'Weiter so! Er wird schwächer!', 'nova'],
@@ -9425,7 +9425,7 @@ const EV_MEL = {
   c: [[76, 0, 76, 74, 72, 0, 74, 76], [77, 0, 76, 74, 72, 0, 69, 0], [72, 0, 74, 76, 79, 0, 76, 0], [74, 0, 72, 71, 74, 0, 0, 0]],
   b: [[76, 0, 0, 0, 0, 0, 0, 0], [77, 0, 0, 0, 0, 0, 0, 0], [79, 0, 0, 0, 76, 0, 0, 0], [74, 0, 0, 0, 71, 0, 0, 0]],
 };
-const EV_CH = { Am: [45, [57, 60, 64]], F: [41, [57, 60, 65]], C: [48, [55, 60, 64]], G: [43, [55, 59, 62]], E: [40, [56, 59, 64]] };
+const EV_CH = { Dm: [38, [57, 62, 65]], Am: [45, [57, 60, 64]], F: [41, [57, 60, 65]], C: [48, [55, 60, 64]], G: [43, [55, 59, 62]], E: [40, [56, 59, 64]] };
 function evSong(s) { // s = Sekunden seit Konzertbeginn
   const bar = Math.floor(s / 2);
   const R = [[0, 'intro'], [4, 'v1'], [12, 'p'], [16, 'c'], [24, 'brk'], [28, 'v2'], [36, 'c'], [44, 'b'], [52, 'c'], [60, 'c'], [68, 'out'], [76, 'post'], [999, '']];
@@ -9433,7 +9433,8 @@ function evSong(s) { // s = Sekunden seit Konzertbeginn
   return { k: 'post', rel: 0, bar };
 }
 const evMelKey = k => k === 'v1' || k === 'v2' ? 'v' : k === 'p' ? 'p' : k === 'c' ? 'c' : k === 'b' ? 'b' : null;
-function evNoteAt(t) { // spielt NOVA gerade einen Ton? (für Mund-Animation)
+function evNoteAt(t) { return LEV.callOn ? 1 : 0; }
+function evNoteAt0(t) {
   if (t < 180 || t >= 330) return 0; const s = t - 180, sg = evSong(s), mk = evMelKey(sg.k); if (!mk) return 0;
   const e = Math.floor((s % 2) / .25), row = EV_MEL[mk][sg.bar % 4]; for (let i = e; i >= 0; i--) if (row[i]) return i === e || mk === 'b' || mk === 'p' ? 1 : .5; return 0;
 }
@@ -9451,7 +9452,7 @@ function evAudio() {
   LEV.sch = setInterval(evSched, 25);
 }
 function evNoise(at, dur, type, f, q, v, dest) { const c = LEV.ac, s = c.createBufferSource(); s.buffer = LEV.nb; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q || 1; const g = c.createGain(); g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(.001, at + dur); s.connect(fl).connect(g).connect(dest || LEV.bus); s.start(at, Math.random() * .5); s.stop(at + dur + .02); }
-function evKick(at, v = .9, lo = 45, d = .35) { const c = LEV.ac, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(150, at); o.frequency.exponentialRampToValueAtTime(lo, at + .12); g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(.001, at + d); o.connect(g).connect(LEV.bus); o.start(at); o.stop(at + d + .02); }
+function evKick(at, v = .9, lo = 45, d = .35) { if (v >= .7 && LEV.curT != null) { (LEV.kicks = LEV.kicks || []).push(LEV.curT); if (LEV.kicks.length > 40) LEV.kicks.shift(); } const c = LEV.ac, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(150, at); o.frequency.exponentialRampToValueAtTime(lo, at + .12); g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(.001, at + d); o.connect(g).connect(LEV.bus); o.start(at); o.stop(at + d + .02); }
 const evSnare = (at, v = .35) => { evNoise(at, .18, 'bandpass', 1900, .8, v); evNoise(at, .1, 'highpass', 5000, .5, v * .5, LEV.rv); };
 const evHat = (at, v = .08) => evNoise(at, .045, 'highpass', 7500, .7, v);
 function evOsc(at, type, f, dur, v, dest, att = .005) { const c = LEV.ac, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + att); g.gain.exponentialRampToValueAtTime(.001, at + dur); o.connect(g); (Array.isArray(dest) ? dest : [dest || LEV.bus]).forEach(d => g.connect(d)); o.start(at); o.stop(at + dur + .02); }
@@ -9462,6 +9463,32 @@ const evArp = (at, m, v = .07) => evOsc(at, 'triangle', mtof(m), .16, v, [LEV.bu
 const evBell = (at, m, v = .12) => { evOsc(at, 'sine', mtof(m), 1.6, v, [LEV.bus, LEV.rv]); evOsc(at, 'sine', mtof(m) * 2.76, .7, v * .35, [LEV.bus, LEV.rv]); };
 function evRiser(at, dur, v = .18) { const c = LEV.ac, s = c.createBufferSource(); s.buffer = LEV.nb; s.loop = true; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(250, at); f.frequency.exponentialRampToValueAtTime(7000, at + dur); const g = c.createGain(); g.gain.setValueAtTime(.001, at); g.gain.exponentialRampToValueAtTime(v, at + dur); g.gain.linearRampToValueAtTime(0, at + dur + .05); s.connect(f).connect(g); g.connect(LEV.bus); g.connect(LEV.rv); s.start(at); s.stop(at + dur + .1); }
 function evBoom(at, v = 1) { evKick(at, v, 22, 1.6); evNoise(at, 2.2, 'lowpass', 500, .7, v * .6); evNoise(at, 1.2, 'bandpass', 2500, .5, v * .25, LEV.rv); }
+let EV_DIST = null;
+function evDist() { if (EV_DIST) return EV_DIST; const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; c[i] = Math.tanh(x * 3.2); } return EV_DIST = c; }
+function ev808(at, m, dur, v = .8, glide = 0) { const c = LEV.ac, o = c.createOscillator(), f = mtof(m); o.type = 'sine'; o.frequency.setValueAtTime(f * 2.2, at); o.frequency.exponentialRampToValueAtTime(f, at + .045); if (glide) o.frequency.exponentialRampToValueAtTime(mtof(m + glide), at + dur * .8);
+  const ws = c.createWaveShaper(); ws.curve = evDist(); const g = c.createGain(); g.gain.setValueAtTime(v, at); g.gain.setValueAtTime(v * .85, at + dur * .5); g.gain.exponentialRampToValueAtTime(.001, at + dur); o.connect(ws).connect(g).connect(LEV.bus); o.start(at); o.stop(at + dur + .02); }
+const evClap = (at, v = .4) => { [0, .012, .024].forEach(d => evNoise(at + d, .09, 'bandpass', 1300, 1.2, v * .7)); evNoise(at + .03, .22, 'bandpass', 1500, .8, v * .5, LEV.rv); };
+const evHatR = (at, n, step, v = .06) => { for (let i = 0; i < n; i++) evHat(at + i * step, v * (.6 + .4 * (i / n))); };
+function evHook(at, m, dur, v, cut) { const c = LEV.ac, lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 5; lp.frequency.setValueAtTime(cut * 1.8, at); lp.frequency.exponentialRampToValueAtTime(Math.max(200, cut * .4), at + dur); const g = c.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .008); g.gain.exponentialRampToValueAtTime(.001, at + dur);
+  lp.connect(g); g.connect(LEV.bus); g.connect(LEV.dl); [['sawtooth', -10], ['square', 10], ['sawtooth', 1205]].forEach(([ty, d]) => { const o = c.createOscillator(); o.type = ty; o.frequency.value = mtof(m); o.detune.value = d; const og = c.createGain(); og.gain.value = d > 1000 ? .12 : .3; o.connect(og).connect(lp); o.start(at); o.stop(at + dur + .02); }); }
+function evSiren(at, dur, v = .08) { const c = LEV.ac, o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = 700; l.frequency.value = 3.5; lg.gain.value = 350; l.connect(lg).connect(o.frequency); const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .2); g.gain.linearRampToValueAtTime(0, at + dur); o.connect(bp).connect(g); g.connect(LEV.bus); g.connect(LEV.rv); o.start(at); l.start(at); o.stop(at + dur); l.stop(at + dur); }
+function evSweep(at, dur, v = .1) { const c = LEV.ac, o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(110, at); o.frequency.exponentialRampToValueAtTime(1760, at + dur); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(400, at); lp.frequency.exponentialRampToValueAtTime(8000, at + dur); g.gain.setValueAtTime(.001, at); g.gain.exponentialRampToValueAtTime(v, at + dur); g.gain.linearRampToValueAtTime(0, at + dur + .03); o.connect(lp).connect(g); g.connect(LEV.bus); g.connect(LEV.rv); o.start(at); o.stop(at + dur + .05); }
+const EV_HOOK = { Am: [76, 0, 76, 0, 79, 0, 76, 0, 74, 0, 72, 0, 74, 0, 0, 0], F: [72, 0, 72, 0, 77, 0, 72, 0, 76, 0, 74, 0, 72, 0, 0, 0], Dm: [74, 0, 74, 0, 77, 0, 74, 0, 72, 0, 69, 0, 72, 0, 0, 0], E: [71, 0, 71, 0, 76, 0, 71, 0, 68, 0, 71, 0, 76, 0, 79, 0] };
+const EV_PROG = ['Am', 'F', 'Dm', 'E'];
+// 🎧 Show-Abschnitte (Sekunden ab Show-Start = Event-Sekunde 180)
+const EV_SHOW = [[0, 'b1'], [16, 'd1'], [48, 'br'], [64, 'b2'], [80, 'd2'], [112, 'gap'], [114, 'b3'], [120, 'd3'], [146, 'out'], [150, 'post']];
+function evShowSec(s) { let k = 'pre', st = 0; for (const [a, b] of EV_SHOW) if (s >= a) { k = b; st = a; } return { k, rel: s - st, st }; }
+// 🥁 Trap-Beat (einmal für Show + Kampf)
+function evTrap(n, t, at, lvl, cut) { // lvl 1..3
+  const b16 = n % 16, bar = Math.floor(t / 2), ch = EV_CH[EV_PROG[bar % 4]], root = ch[0];
+  const K = lvl >= 3 ? [0, 3, 7, 10, 14] : [0, 7, 10]; if (K.includes(b16)) { evKick(at, 1); ev808(at, root + (lvl >= 2 && b16 === 10 && bar % 2 ? 12 : 0), b16 === 0 ? .9 : .45, .75, lvl >= 2 && b16 === 14 ? -5 : 0); }
+  if (b16 === 4 || b16 === 12) evClap(at, .45); if (lvl >= 3 && b16 === 15 && bar % 2) evClap(at, .25);
+  const roll = bar % 2 === 1 && b16 >= 12, trip = bar % 4 === 3 && b16 >= 8 && b16 < 12;
+  if (roll) evHatR(at, 2, EV_STEP / 2, .07); else if (trip) { if (b16 % 2 === 0) evHatR(at, 3, EV_STEP * 2 / 3, .065); } else if (lvl >= 2 || b16 % 2 === 0) evHat(at, b16 % 4 === 2 ? .09 : .06);
+  const hk = EV_HOOK[EV_PROG[bar % 4]][b16]; if (hk) evHook(at, hk, .24, lvl >= 2 ? .17 : .14, cut);
+  if (b16 === 0) evPad(at, ch[1], 2, .035, cut * .5);
+  if (lvl >= 3 && b16 % 4 === 2) evOsc(at, 'square', mtof(ch[1][(b16 / 4 | 0) % 3] + 12), .09, .05, [LEV.bus, LEV.dl]);
+}
 const EV_VOW = [[800, 1200], [500, 1900], [500, 900], [350, 2200], [650, 1100]];
 function evLead(at, m, dur, v = .55, seed = 0) {
   const c = LEV.ac, f = mtof(m), vw = EV_VOW[Math.floor(evH(seed) * EV_VOW.length)];
@@ -9478,10 +9505,12 @@ function evLead(at, m, dur, v = .55, seed = 0) {
 function evSched() {
   if (!LEV.ac || !LEV.el) return; const now = evT();
   if (LEV.mg && !LEV.muted) LEV.mg.gain.value = now > 585 ? Math.max(0, (600 - now) / 15) * .7 : .7;
+  if (LEV.paused != null) return;
   if (LEV.next * EV_STEP < -EV_CD - .5) LEV.next = Math.ceil((-EV_CD - .5) / EV_STEP);
   while (LEV.next * EV_STEP < now + .15) { const st = LEV.next * EV_STEP; if (st >= now - .06 && st < EV_LEN) try { evMusic(LEV.next, st, LEV.ac.currentTime + Math.max(0, st - now)); } catch (e) { } LEV.next++; }
 }
 function evMusic(n, t, at) {
+  LEV.curT = t;
   if (t < 0) { // 🔟 großer Countdown
     const fl = Math.abs(t - Math.round(t)) < EV_STEP / 2;
     if (Math.abs(t + EV_CD) < EV_STEP / 2) evRiser(at, EV_CD, .28);
@@ -9503,7 +9532,7 @@ function evMusic(n, t, at) {
     if (at1(60)) evBoom(at, 1.2); if (at1(64)) evNoise(at, 1.2, 'bandpass', 900, 4, .3);
     const ch = EV_CH[['Am', 'Am', 'F', 'E'][bar % 4]];
     if (b16 === 0 && t >= 66) evPad(at, ch[1].map(x => x - 12), 2, .05, 700);
-    if (t >= 66 && n % 2 === 0) evBass(at, ch[0], .22, .16, true);
+    if (t >= 66 && n % 2 === 0) evBass(at, ch[0], .22, .12, true); if (t >= 96 && (b16 === 0 || b16 === 7 || b16 === 10)) ev808(at, ch[0], .5, .6);
     if (t >= 70 && beat) evKick(at, .8);
     if (t >= 96) { if (b16 === 4 || b16 === 12) evSnare(at, .28); if (n % 2 === 1) evHat(at, .05); }
     if (evH(n * 1.7) < .035) evNoise(at, .12, 'bandpass', 300 + evH(n) * 4000, 6, .22);
@@ -9511,30 +9540,31 @@ function evMusic(n, t, at) {
     if (at1(163)) { evBell(at, 81, .2); evBell(at, 88, .15); }
     return;
   }
-  if (t < 360) { // 🎤 Konzert
-    const s = t - 180, sg = evSong(s), k = sg.k, ch = EV_CH[['Am', 'F', 'C', 'G'][sg.bar % 4]], full = k === 'c', mk = evMelKey(k);
-    if (k === 'post') { if (b16 === 0 && sg.bar % 2 === 0) evPad(at, ch[1], 4, .04, 800); if (at1(343)) evBoom(at, .8); if (at1(350)) evRiser(at, 10, .2); return; }
-    if (b16 === 0) evPad(at, ch[1], 2, k === 'out' ? .05 : k === 'brk' || k === 'intro' ? .06 : .045);
-    if (k === 'out') { if (n % 4 === 0) evBell(at, ch[1][(n / 4) % 3] + 12, .06); if (s >= 136 && s < 136.2) evBoom(at, .5); return; }
-    const ar = [0, 1, 2, 1]; if (k !== 'v1' || sg.rel > 3) if (full || k === 'brk' || k === 'intro' || k === 'b' || n % 2 === 0) evArp(at, ch[1][ar[b16 % 4]] + 12, full ? .06 : .05);
-    if (k !== 'intro' && k !== 'brk') {
-      if (k === 'b') { if (b16 === 0 || b16 === 10) evKick(at, .8); if (b16 === 8) evSnare(at, .3); if (n % 2 === 0) evHat(at, .05); }
-      else { if (beat) evKick(at, .9); if (k !== 'v1' || sg.rel >= 2) { if (b16 === 4 || b16 === 12) evSnare(at, full ? .38 : .28); } if (full ? true : n % 2 === 0) evHat(at, full ? .07 : .06); }
-      if (n % 2 === 0) evBass(at, ch[0] + (full && n % 4 === 2 ? 12 : 0), .22, .2);
-      if (k === 'p' && sg.rel === 3) evSnare(at, .1 + (b16 / 16) * .3);
-    }
-    if (mk) { const row = EV_MEL[mk][sg.bar % 4]; if (n % 2 === 0) { const e = b16 / 2, m = row[e]; if (m) { let d = 1; while (e + d < 8 && !row[e + d]) d++; if (mk === 'b' && d > 4) d = 4; evLead(at, m, d * .25 - .02, .55, n); } } }
+  if (t < 360) { // 🎧 NOVA Live-Show (Trap / Drops)
+    const s = t - 180, sc = evShowSec(s), k = sc.k, r = sc.rel, bar = Math.floor(t / 2), ch = EV_CH[EV_PROG[bar % 4]];
+    if (k === 'b1' || k === 'b2' || k === 'b3') { const len = k === 'b3' ? 6 : 16;
+      if (b16 === 0) evPad(at, ch[1], 2, .05, 500 + r / len * 3000);
+      if (k !== 'b3' && n % 4 === 0 && r < len - 8) { evKick(at, .55, 40, .3); }
+      const left = len - r, div = left > 8 ? 4 : left > 4 ? 2 : 1; if (left <= (k === 'b3' ? 6 : 10) && n % div === 0) evSnare(at, .12 + (1 - left / 10) * .3);
+      if (Math.abs(r - (len - 8)) < EV_STEP / 2 || (k === 'b3' && Math.abs(r) < EV_STEP / 2)) { evRiser(at, k === 'b3' ? 6 : 8, .26); evSweep(at, k === 'b3' ? 6 : 8, .08); }
+      if (k === 'b1' && b16 % 2 === 0 && r >= 4) { const hk = EV_HOOK[EV_PROG[bar % 4]][b16]; if (hk) evHook(at, hk, .2, .09, 600 + r * 150); }
+      return; }
+    if (k === 'd1' || k === 'd2' || k === 'd3') { if (Math.abs(r) < EV_STEP / 2) { evBoom(at, 1.1); if (k !== 'd1') evSiren(at, 2, .07); }
+      evTrap(n, t, at, k === 'd1' ? 1 : k === 'd2' ? 2 : 3, k === 'd1' ? 2600 : 4200);
+      if (k === 'd2' && r > 16 && Math.abs((r - 16) % 16) < EV_STEP / 2) evSiren(at, 2, .06); if (k === 'd3' && b16 === 0 && bar % 4 === 0) evSiren(at, 1.5, .05);
+      return; }
+    if (k === 'br') { if (b16 === 0) evPad(at, ch[1], 2, .06, 900); if (n % 8 === 0) evKick(at, .5, 40, .3); const hk = EV_HOOK[EV_PROG[bar % 4]][b16]; if (hk) evHook(at, hk, .3, .1, 700); if (n % 4 === 2) evHat(at, .03); return; }
+    if (k === 'gap') { if (Math.abs(r) < EV_STEP / 2) evNoise(at, .5, 'highpass', 3000, 1, .2, LEV.rv); return; }
+    if (k === 'out') { if (Math.abs(r) < EV_STEP / 2) evBoom(at, 1); if (b16 === 0) evPad(at, ch[1], 2, .04, 700); return; }
+    if (k === 'post') { if (b16 === 0 && bar % 2 === 0) evPad(at, ch[1], 4, .04, 800); if (at1(343)) evBoom(at, .8); if (at1(350)) evRiser(at, 10, .2); if (t >= 350 && n % 4 === 0) evKick(at, .4 + (t - 350) * .05, 40, .3); return; }
     return;
   }
   if (t < 500) { // ⚔️ Kampf
-    const s = t - 360, ch = EV_CH[['Am', 'G', 'F', 'E'][bar % 4]];
-    if (b16 === 0) evPad(at, ch[1], 2, .045, 1100);
-    if (s >= 4) { if (beat) evKick(at, .95); if (b16 === 4 || b16 === 12) evSnare(at, .36); evHat(at, n % 4 === 2 ? .09 : .05); }
-    evBass(at, ch[0] + (n % 4 === 2 ? 12 : 0), .12, .17, true);
-    if (s >= 20 && n % 2 === 1) evArp(at, ch[1][Math.floor(evH(n) * 3)] + 24, .05);
-    if (s >= 10 && Math.abs((s - 10) % 14) < EV_STEP / 2) evBoom(at, .7);
-    if (at1(466)) evRiser(at, 22, .25); if (t >= 470 && t < 498 && n % 1 === 0 && t < 488 + (t > 488 ? 10 : 0)) evNoise(at, .03, 'highpass', 6000, 1, .04);
-    [490, 494, 498].forEach(x => { if (at1(x)) { evKick(at, 1); evBell(at, 84, .25); } });
+    const s = t - 360;
+    if (t < 470) { if (s < 4) { if (b16 === 0) evPad(at, EV_CH.Am[1], 2, .05, 900); } else evTrap(n, t, at, s < 40 ? 2 : 3, 3600); if (s >= 10 && Math.abs((s - 10) % 14) < EV_STEP / 2) evBoom(at, .7); if (s > 4 && Math.abs((s - 4) % 32) < EV_STEP / 2) evSiren(at, 2, .06); }
+    else { if (b16 === 0) evPad(at, EV_CH.E[1], 2, .05, 1500); if (n % 2 === 0) evKick(at, .5 + (t - 470) / 60, 40, .25); if (t < 498) evHat(at, .05); }
+    if (at1(466)) { evRiser(at, 22, .25); evSweep(at, 22, .07); }
+    [490, 494, 498].forEach(x => { if (at1(x)) { evKick(at, 1); ev808(at, 45, .8, .8); evBell(at, 84, .25); } });
     return;
   }
   // 🎆 Finale
@@ -9556,7 +9586,7 @@ function evPhase(t) { return t < 60 ? 0 : t < 180 ? 1 : t < 360 ? 2 : t < 500 ? 
 function evSat(t) { if (t < 62) return 1; if (t < 180) return Math.max(.06, 1 - (t - 62) / 40); if (t < 330) return Math.min(.7, .06 + (t - 190) / 140 * .64); if (t < 500) return .7; return Math.min(1.25, .7 + (t - 500) / 10); }
 function evDraw() {
   if (!LEV.el) return; LEV.raf = requestAnimationFrame(evDraw);
-  const t = evT(), g = LEV.g, W = LEV.W, H = LEV.H, ph = evPhase(t), beat = (t % .5) / .5, pulse = Math.pow(1 - beat, 3), loud = (ph === 2 && t > 188 && t < 316) || (ph === 3 && t > 364) || (ph === 4 && t > 520 && t < 576) || (ph === 1 && t > 70);
+  const t = evT(), g = LEV.g, W = LEV.W, H = LEV.H, ph = evPhase(t), beat = (t % .5) / .5, pulse = Math.pow(1 - beat, 3), loud = (ph === 2 && /^d/.test(evShowSec(t - 180).k)) || (ph === 3 && t > 364) || (ph === 4 && t > 520 && t < 576) || (ph === 1 && t > 70);
   if (!LEV.bld) LEV.bld = evCity(); if (!LEV.stars) LEV.stars = Array.from({ length: 160 }, (_, i) => [evH(i), evH(i + 500) * .7, evH(i + 900)]);
   LEV.cv.style.filter = `saturate(${evSat(t).toFixed(2)})${ph === 1 && evH(Math.floor(t * 12)) < .06 ? ' hue-rotate(160deg) contrast(1.6)' : ''}`;
   g.setTransform(LEV.dpr, 0, 0, LEV.dpr, 0, 0);
@@ -9566,6 +9596,8 @@ function evDraw() {
   sky.addColorStop(0, sk[0]); sky.addColorStop(1, sk[1]); g.fillStyle = sky; g.fillRect(-20, -20, W + 40, H + 40);
   LEV.stars.forEach(([x, y, s], i) => { g.globalAlpha = .3 + .7 * Math.abs(Math.sin(t * (1 + s * 2) + i)); g.fillStyle = '#fff'; g.fillRect(x * W, y * H, s * 2 + .5, s * 2 + .5); }); g.globalAlpha = 1;
   if (t < 0) { evHud(t, 1); return; }
+  const cam = evCam(t, W, H); LEV.ke = cam.ke; g.translate(W / 2, H / 2); g.rotate(cam.r); g.scale(cam.z, cam.z); g.translate(-cam.fx, -cam.fy);
+  g.fillStyle = sk[0]; g.fillRect(-W * 2, -H * 2, W * 5, H * 1.6); g.fillStyle = '#07040f'; g.fillRect(-W * 2, H * .8, W * 5, H * 3);
   // Kristall
   const cx = W / 2, cy = H * .27, R = Math.min(W, H) * .11;
   if (ph === 0 || ph === 4 || (ph === 1 && t < 62)) evCrystal(g, cx, cy, R * (ph === 4 ? 1.35 : 1), t, ph === 4, ph === 0 ? (t > 36 && evH(Math.floor(t * 8)) < .25) : false);
@@ -9603,10 +9635,40 @@ function evDraw() {
   LEV.fw.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .985; p.l -= p.d; g.globalAlpha = clamp01(p.l); g.fillStyle = p.c; g.fillRect(p.x, p.y, 2.6, 2.6); });
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   // Publikum
-  evCrowd(g, W, H, t, loud ? pulse : .15);
+  evCrowd(g, W, H, t, loud ? Math.max(pulse * .5, LEV.ke || 0) * 1.6 : .15);
+  // ⬛ ab hier Bildschirm-Koordinaten (Blitze, Emojis)
+  g.setTransform(LEV.dpr, 0, 0, LEV.dpr, 0, 0);
+  if (ph === 2) { const sc = evShowSec(t - 180); if (/^d/.test(sc.k)) { if (sc.rel < .8) { g.fillStyle = `rgba(255,255,255,${(1 - sc.rel / .8) * .9})`; g.fillRect(0, 0, W, H); } g.fillStyle = `hsla(${(t * 90) % 360},100%,60%,${(LEV.ke || 0) * .14})`; g.fillRect(0, 0, W, H); } if (sc.k === 'gap') { g.fillStyle = 'rgba(0,0,0,.85)'; g.fillRect(0, 0, W, H); } }
+  if (ph === 3 && t < 470) { g.fillStyle = `rgba(255,30,80,${(LEV.ke || 0) * .08})`; g.fillRect(0, 0, W, H); }
+  const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
   // Tipp-Emojis
   LEV.fx = LEV.fx.filter(f => t - f.t0 < 2); g.textAlign = 'center'; LEV.fx.forEach(f => { const k = (t - f.t0) / 2; g.globalAlpha = 1 - k; g.font = `${f.s}px system-ui`; g.fillText(f.e, f.x + Math.sin(k * 6 + f.x) * 12, f.y - k * 160); }); g.globalAlpha = 1;
   evHud(t, hp);
+}
+function evCam(t, W, H) { // 🎥 Kamerafahrten, Zooms und Beat-Punches
+  const ks = LEV.kicks || []; let kt = null; for (let i = ks.length - 1; i >= 0; i--) if (ks[i] <= t + .02) { kt = ks[i]; break; }
+  const ke = kt != null && t - kt < 1 ? Math.exp(-(t - kt) * 9) : 0, lerp = (a, b, k) => a + (b - a) * clamp01(k), ez = k => { k = clamp01(k); return k * k * (3 - 2 * k); };
+  let z = 1, r = 0, fx = W / 2, fy = H / 2; const cy = H * .27, sy = H * .62;
+  if (t < 60) { z = 1 + ez(t / 58) * .22; fy = lerp(H / 2, H * .38, t / 58); }
+  else if (t < 66) { const k = t - 60; z = 1.22 + Math.exp(-k * 1.6) * .6; r = Math.sin(k * 23) * .05 * Math.exp(-k * .8); fy = H * .38; }
+  else if (t < 100) { const k = ez((t - 66) / 8), out = ez((t - 92) / 8); z = lerp(1.1, 1.55, k) - out * .5; fy = lerp(H * .4, cy, k); fy = lerp(fy, H / 2, out); r = Math.sin(t * .6) * .03 * k; if (t > 72 && t < 92) z += Math.sin(t * 9) * .01; }
+  else if (t < 148) { z = 1.06 + Math.sin(t * .25) * .03; r = Math.sin(t * .2) * .02; if (evH(Math.floor(t * 2.5)) < .06) { z += .25; r += .06; } }
+  else if (t < 180) { const k = ez((t - 148) / 22); z = lerp(1.35, 1.05, k); fy = lerp(H * .3, H * .55, k); if (t > 162 && t < 166) z += Math.exp(-(t - 162) * 2) * .3; if (t > 170) { z = lerp(1.05, 1.28, ez((t - 170) / 10)); fy = lerp(H * .55, sy, ez((t - 170) / 10)); } }
+  else if (t < 360) { const sc = evShowSec(t - 180), r0 = sc.rel, bar = Math.floor(t / 2);
+    if (sc.k === 'b1' || sc.k === 'b2' || sc.k === 'b3') { const len = sc.k === 'b3' ? 6 : 16; z = lerp(1.05, 1.55, ez(r0 / len)); fy = lerp(H / 2, sy, ez(r0 / len)); r = Math.sin(t * 1.5) * .02 * (r0 / len); }
+    else if (/^d/.test(sc.k)) { const lv = sc.k === 'd1' ? 1 : sc.k === 'd2' ? 1.4 : 1.8; z = 1.04 + ke * .1 * lv + (r0 < .6 ? (1 - r0 / .6) * .6 : 0); r = Math.sin(t * 1.1) * .03 * lv; const wb = (t % 8); if (wb < .5) r += (bar % 8 < 4 ? 1 : -1) * .14 * (1 - wb / .5) * lv; if (sc.k !== 'd1' && bar % 4 === 2) { fx = W / 2 + Math.sin(t * 2) * W * .04; fy = H * .56; z += .15; } }
+    else if (sc.k === 'br') { z = 1.32 + Math.sin(t * .4) * .05; fy = sy; r = Math.sin(t * .5) * .05; }
+    else if (sc.k === 'gap') { z = 1.7; fy = sy; }
+    else if (sc.k === 'out') { z = 1 + Math.exp(-r0 * 1.5) * .5; }
+    else { z = 1.08; if (t > 342 && t < 350) { const k = ez((t - 342) / 1.5) * (1 - ez((t - 348) / 2)); z = lerp(1.08, 1.9, k); fx = lerp(W / 2, W * .84, k); fy = lerp(H / 2, H * .18, k); r = Math.sin(t * 13) * .02 * k; } }
+  }
+  else if (t < 500) { const bx = W / 2 + Math.sin(t * .7) * W * .12, by = cy + Math.cos(t * 1.1) * 18, s = t - 360;
+    if (t < 470) { z = 1.12 + ke * .07; fx = lerp(W / 2, bx, .6); fy = lerp(H / 2, by, .45); r = Math.sin(t * .8) * .025; if (s > 10 && (s - 10) % 14 < 1) z += (1 - (s - 10) % 14) * .25; if (t < 364) z = lerp(1.6, 1.12, ez((t - 360) / 4)); }
+    else { const k = ez((t - 470) / 6); z = lerp(1.1, 1.5, k); fy = lerp(H / 2, H * .5, k); [490, 494, 498].forEach(x => { if (t >= x && t < x + 1) z += Math.exp(-(t - x) * 5) * .35; }); r = Math.sin(t * 3) * .01 * k; } }
+  else if (t < 512) { const k = t - 500; z = 1 + Math.exp(-k * .9) * 1.2; r = Math.exp(-k * .7) * .7 * Math.sin(k * 2.5); fy = lerp(H * .5, H * .4, k / 6); }
+  else { z = 1.2 - ez((t - 512) / 70) * .18; r = Math.sin(t * .15) * .03; fy = H * .42; }
+  if (W < H) { z = 1 + (z - 1) * .55; r *= .7; } // Hochformat: sanfter zoomen
+  return { z: Math.max(1, z), r, fx, fy, ke };
 }
 function evCrystal(g, x, y, R, t, gold, flick) {
   const gl = g.createRadialGradient(x, y, 0, x, y, R * 3.2); gl.addColorStop(0, gold ? 'rgba(255,215,90,.55)' : 'rgba(120,220,255,.45)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
@@ -9664,18 +9726,23 @@ function evNova(g, x, y, h, t, pulse) {
   const dr = g.createLinearGradient(0, -h * .72, 0, -h * .35); dr.addColorStop(0, '#3fd4ff'); dr.addColorStop(1, '#b45cff'); g.fillStyle = dr;
   g.beginPath(); g.moveTo(-h * .1, -h * .72); g.lineTo(h * .1, -h * .72); g.lineTo(h * .2, -h * .34); g.lineTo(-h * .2, -h * .34); g.closePath(); g.fill();
   g.strokeStyle = '#fff'; g.globalAlpha *= .5 + .5 * pulse; g.lineWidth = 2; g.stroke(); g.globalAlpha = flick ? .5 : 1;
-  // Arme (rechts Mikro)
-  g.strokeStyle = '#e8f7ff'; g.lineWidth = h * .04; g.beginPath(); g.moveTo(-h * .09, -h * .68); const wave = Math.sin(t * 3.14) * h * .12; g.lineTo(-h * .25, -h * .55 - wave); g.lineTo(-h * .3, -h * .78 - wave * 1.4); g.stroke();
-  g.beginPath(); g.moveTo(h * .09, -h * .68); g.lineTo(h * .16, -h * .6); g.lineTo(h * .07, -h * .8); g.stroke();
-  g.fillStyle = '#222'; g.fillRect(h * .03, -h * .86, h * .04, h * .08); g.fillStyle = '#bbb'; g.beginPath(); g.arc(h * .05, -h * .87, h * .03, 0, 7); g.fill();
+  // Arme – DJ: an den Decks scratchen, bei Drops Fäuste hoch
+  { const ke = LEV.ke || 0, drop = LEV.drop, up = drop ? .55 + ke * .45 : 0; g.strokeStyle = '#e8f7ff'; g.lineWidth = h * .04;
+    [-1, 1].forEach(sd => { const alt = drop ? (Math.floor(t * 2) % 2 === (sd > 0 ? 0 : 1) ? 1 : .7) : 0, hx = sd * h * (drop ? .2 : .17 + Math.sin(t * 7 + sd) * .03), hy = drop ? -h * (.95 + .2 * up * alt) : -h * .4 + Math.sin(t * 9 + sd * 2) * h * .015;
+      g.beginPath(); g.moveTo(sd * h * .09, -h * .68); g.lineTo(sd * h * (drop ? .2 : .2), drop ? -h * .78 : -h * .52); g.lineTo(hx, hy); g.stroke(); g.fillStyle = '#e8f7ff'; g.beginPath(); g.arc(hx, hy, h * .028, 0, 7); g.fill(); }); }
   // Kopf + Haare
   g.fillStyle = '#ff7ad9'; g.beginPath(); g.ellipse(0, -h * .86, h * .13, h * .14, 0, Math.PI, 0); g.lineTo(h * .14, -h * .74); g.lineTo(-h * .14, -h * .74); g.fill();
   g.fillStyle = '#f3e3ff'; g.beginPath(); g.ellipse(0, -h * .83, h * .095, h * .11, 0, 0, 7); g.fill();
   g.fillStyle = '#ff7ad9'; g.beginPath(); g.ellipse(0, -h * .92, h * .11, h * .05, 0, 0, 7); g.fill();
   g.fillStyle = '#3fd4ff'; g.globalAlpha = .9; g.fillRect(-h * .085, -h * .865, h * .17, h * .035); g.globalAlpha = flick ? .5 : 1;
   g.fillStyle = '#7a1040'; g.beginPath(); g.ellipse(0, -h * .775, h * .03, h * (.006 + .028 * sing), 0, 0, 7); g.fill();
+  g.strokeStyle = '#222'; g.lineWidth = h * .025; g.beginPath(); g.arc(0, -h * .86, h * .125, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); g.fillStyle = '#ff3fa4'; [-1, 1].forEach(sd => { g.beginPath(); g.ellipse(sd * h * .115, -h * .82, h * .03, h * .045, 0, 0, 7); g.fill(); });
   g.restore();
-  if (sing) { g.fillStyle = '#7fe8ff'; g.globalAlpha = .7; g.font = `${Math.round(h * .14)}px system-ui`; g.fillText(['♪', '♫', '♬'][Math.floor(t * 2) % 3], x + h * .3 + Math.sin(t * 3) * 6, y - h * (.95 + (t % 1) * .3)); g.globalAlpha = 1; }
+  { const bw = h * .85, bh = h * .3, bx = x - bw / 2, by = y - bh, ke = LEV.ke || 0; g.fillStyle = '#100a1c'; g.fillRect(bx, by, bw, bh); g.fillStyle = '#2a1f40'; g.fillRect(bx, by, bw, h * .03);
+    for (let i = 0; i < 14; i++) { g.fillStyle = `hsl(${(i * 26 + t * 120) % 360},100%,${45 + ke * 25}%)`; g.globalAlpha = .5 + .5 * (LEV.drop ? ke : .3); g.fillRect(bx + 6 + i * (bw - 12) / 14, by + bh * .55, (bw - 12) / 14 - 3, bh * .12); } g.globalAlpha = 1;
+    [-1, 1].forEach(sd => { g.fillStyle = '#05030a'; g.beginPath(); g.arc(x + sd * bw * .3, by + bh * .25, bh * .16, 0, 7); g.fill(); g.strokeStyle = '#3fd4ff'; g.lineWidth = 2; g.beginPath(); g.arc(x + sd * bw * .3, by + bh * .25, bh * .16, t * 6 * sd, t * 6 * sd + 1.2); g.stroke(); });
+    g.fillStyle = '#fff'; g.font = `900 ${Math.round(bh * .22)}px system-ui`; g.textAlign = 'center'; g.fillText('GG', x, by + bh * .95); }
+  if (0) { g.fillStyle = '#7fe8ff'; g.globalAlpha = .7; g.font = `${Math.round(h * .14)}px system-ui`; g.fillText(['♪', '♫', '♬'][Math.floor(t * 2) % 3], x + h * .3 + Math.sin(t * 3) * 6, y - h * (.95 + (t % 1) * .3)); g.globalAlpha = 1; }
 }
 function evReels(g, x, y, w, t) {
   const S = ['🍒', '🍋', '🔔', '💎', '⭐', '7'], stops = [490, 494, 498], cw = w / 1.1;
@@ -9712,13 +9779,13 @@ function evHud(t, hp) {
   if (cur) { const sp = sb.querySelector('span'), n = Math.floor((t - cur[0]) * 32); const tx = cur[1].slice(0, n); if (sp.textContent !== tx) sp.textContent = tx; if (t - cur[0] > 6.3) sb.style.opacity = 0; }
   // Countdown
   const cd = $e('#evCd'); const cdn = t >= 55 && t < 60 ? 60 - Math.floor(t) : 0; cd.textContent = cdn || ''; cd.style.opacity = cdn ? 1 : 0; cd.style.transform = `translate(-50%,-50%) scale(${cdn ? 1 + (1 - (t % 1)) * .6 : 1})`;
-  // Songtext
-  const ly = $e('#evLy'); let line = '', nxt = '', prog = 0;
-  if (t >= 180 && t < 316) { const s = t - 180, sg = evSong(s), L = EV_LY[sg.k]; if (L) { const li = Math.floor(sg.rel / 2) % L.length; line = L[li]; prog = (s % 4) / 4; const sg2 = evSong(s + 4), L2 = EV_LY[sg2.k]; nxt = L2 ? L2[Math.floor(sg2.rel / 2) % L2.length] : ''; } }
-  if (line !== LEV.lastLyr) { LEV.lastLyr = line; ly.innerHTML = line ? `<div class="l1"><span class="hl">${esc(line)}</span><span class="bs">${esc(line)}</span></div><div class="l2">${esc(nxt)}</div>` : ''; ly.style.opacity = line ? 1 : 0; }
-  if (line) { const hl = ly.querySelector('.hl'); if (hl) hl.style.clipPath = `inset(0 ${(100 - prog * 112).toFixed(1)}% 0 0)`; }
+  // 📣 Hype-Ansagen (riesige Schrift)
+  const ca = $e('#evCall'); let cc = null; for (const c of EV_CALL) if (t >= c[0] && t < c[0] + (c[2] || 1.6)) cc = c; LEV.callOn = !!cc && t >= 180 && t < 330;
+  const ck = cc ? cc[0] : -1; if (ck !== LEV.lastCall) { LEV.lastCall = ck; if (cc) { ca.textContent = cc[1]; ca.style.color = cc[3] || ''; try { ca.animate([{ transform: 'translate(-50%,-50%) scale(2.6) rotate(-8deg)', opacity: 0, filter: 'blur(12px)' }, { transform: 'translate(-50%,-50%) scale(.92) rotate(2deg)', opacity: 1, filter: 'blur(0)', offset: .35 }, { transform: 'translate(-50%,-50%) scale(1) rotate(0)', opacity: 1, offset: .8 }, { transform: 'translate(-50%,-50%) scale(1.15)', opacity: 0 }], { duration: (cc[2] || 1.6) * 1000, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' }); } catch (e) { ca.style.opacity = 1; } } else { ca.style.opacity = 0; ca.getAnimations && ca.getAnimations().forEach(a => a.cancel()); } }
+  LEV.drop = t >= 180 && t < 360 && /^d/.test(evShowSec(t - 180).k);
   // Songtitel
-  $e('#evSong').style.opacity = t >= 180 && t < 192 ? 1 : 0;
+  $e('#evSong').style.opacity = t >= 181 && t < 193 ? 1 : 0;
+  evCtlUpd(t);
   // Boss-HP
   const hb = $e('#evHp'); hb.style.opacity = t >= 360 && t < 501 ? 1 : 0; if (t >= 360) $e('#evHpI').style.width = (t >= 500 ? 0 : hp * 100).toFixed(1) + '%';
   // Tipp-Hinweis
@@ -9741,7 +9808,7 @@ function evPre(t) {
   // Videos
   const vt = t + EV_PRE; LEV.vidOn = vt >= 0 && vt < EV_VLEN;
   if (LEV.vidOn) { vd.style.display = 'block'; let acc = 0, idx = 0; while (idx < EV_VID.length - 1 && vt >= acc + EV_VID[idx][1]) { acc += EV_VID[idx][1]; idx++; } LEV.vidI = idx; const want = vt - acc;
-    vs.forEach((v, i) => { if (i === idx) { v.style.display = 'block'; if (v.paused) { if (Math.abs(v.currentTime - want) > .25) try { v.currentTime = want; } catch (e) { } v.muted = !LEV.joined; const p = v.play(); if (p) p.catch(() => { v.muted = true; v.play().catch(() => { }); $('#evSndP', o).style.display = 'block'; }); } else if (Math.abs(v.currentTime - want) > .6) try { v.currentTime = want; } catch (e) { } if (v.muted && !LEV.joined) $('#evSndP', o).style.display = 'block'; }
+    vs.forEach((v, i) => { if (i === idx) { v.style.display = 'block'; if (LEV.paused != null) { if (!v.paused) v.pause(); } else if (v.paused) { if (Math.abs(v.currentTime - want) > .25) try { v.currentTime = want; } catch (e) { } v.muted = !LEV.joined; const p = v.play(); if (p) p.catch(() => { v.muted = true; v.play().catch(() => { }); $('#evSndP', o).style.display = 'block'; }); } else if (Math.abs(v.currentTime - want) > .6) try { v.currentTime = want; } catch (e) { } if (v.muted && !LEV.joined) $('#evSndP', o).style.display = 'block'; }
       else { v.style.display = 'none'; if (!v.paused) v.pause(); } }); }
   else if (vd.style.display !== 'none') { vd.style.display = 'none'; vs.forEach(v => { try { v.pause(); } catch (e) { } }); }
   // großer Countdown
@@ -9750,6 +9817,15 @@ function evPre(t) {
   else big.style.opacity = 0;
   if (t >= -EV_CD && t < 0) { const g = LEV.g, W = LEV.W, H = LEV.H, f = (-t) % 1; g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(63,212,255,${f})`; g.lineWidth = 6; g.beginPath(); g.arc(W / 2, H / 2, (1 - f) * Math.max(W, H) * .7, 0, 7); g.stroke(); g.strokeStyle = `rgba(255,63,164,${f * .7})`; g.beginPath(); g.arc(W / 2, H / 2, (1 - f) * Math.max(W, H) * .5, 0, 7); g.stroke(); g.globalCompositeOperation = 'source-over'; }
 }
+const EV_CALL = [[183, 'SEID IHR BEREIT?!', 2.4], [188, 'HÄNDE HOCH!', 2], [192.6, '3', .9, '#3fd4ff'], [193.6, '2', .9, '#ff3fa4'], [194.6, '1', .9, '#ffd23f'], [196, 'DROP!!!', 1.8, '#ffd23f'],
+  [212, "LET'S GOOO", 1.6], [228, 'GGAMBLE!!!', 1.8, '#3fd4ff'], [232, 'Durchatmen …', 2.5, '#cfcfe8'], [240, 'LAUTER!!!', 1.8, '#ff3fa4'], [252, 'ICH HÖR EUCH NICHT!', 2], [256.6, '3', .9, '#3fd4ff'], [257.6, '2', .9, '#ff3fa4'], [258.6, '1', .9, '#ffd23f'], [260, 'NOCHMAL!!!', 1.8, '#ffd23f'],
+  [276, 'SPRINGT!!!', 1.6, '#3fff9b'], [290, 'DER GLITCH WACKELT!', 2, '#ff4b6e'], [292, '…', 1.8, '#888'], [294, 'JETZT ALLE ZUSAMMEN', 2.2], [298.4, '1', .8, '#ffd23f'], [299.2, '2', .8, '#ff3fa4'], [300, 'GLITCH BREAKER!!!', 2, '#ffd23f'],
+  [312, 'SCHNELLER!!!', 1.5, '#ff3fa4'], [320, 'LETZTE RUNDE!', 1.8, '#3fd4ff']];
+const EV_CHAP = [[-EV_PRE, '🎬 Video'], [-EV_CD, '🔟 Countdown'], [0, '🌌 Intro'], [60, '👾 Akt 1: Glitch'], [148, '🎤 Bühne'], [180, '🎧 NOVA Show'], [196, '🔥 Drop 1'], [244, '⏫ Build 2'], [260, '🔥 Drop 2'], [292, '💥 Final Drop'], [326, '📖 Story'], [360, '⚔️ Bosskampf'], [466, '🎰 Walzen'], [500, '🎆 Finale'], [540, '🎁 Belohnung'], [575, '🎬 Abspann']];
+function evSeek(t) { t = Math.max(-EV_PRE - (LEV.local ? 0 : EV_LOBBY), Math.min(EV_LEN - .5, t)); if (LEV.paused != null) LEV.paused = t; else LEV.start = evNow() - t * 1000; LEV.next = Math.ceil(Math.max(-EV_CD - .5, t) / EV_STEP); LEV.lastSay = -2; LEV.lastCall = -2; LEV.kicks = []; LEV.lastBig = 0; }
+function evPause() { if (LEV.paused != null) { LEV.start = evNow() - LEV.paused * 1000; LEV.paused = null; LEV.next = Math.ceil(Math.max(-EV_CD - .5, evT()) / EV_STEP); } else { LEV.paused = evT(); try { $$('#evVid video', LEV.el).forEach(v => v.pause()); } catch (e) { } } }
+function evCtlUpd(t) { const c = LEV.el && LEV.el.querySelector('#evCtl'); if (!c) return; let ch = EV_CHAP[0][1]; for (const x of EV_CHAP) if (t >= x[0]) ch = x[1]; const a = Math.abs(t), tx = `${t < 0 ? '-' : ''}${Math.floor(a / 60)}:${String(Math.floor(a % 60)).padStart(2, '0')}`;
+  const el = c.querySelector('#evCT'); const v = `${tx} · ${ch}`; if (el.textContent !== v) el.textContent = v; let cv = EV_CHAP[0][0]; for (const x of EV_CHAP) if (t >= x[0]) cv = x[0]; const se = c.querySelector('#evChap'); if (se && document.activeElement !== se && se.value !== String(cv)) se.value = String(cv); const pp = c.querySelector('#evPP'); const pv = LEV.paused != null ? '▶️' : '⏸'; if (pp.textContent !== pv) pp.textContent = pv; }
 const evRwGot = () => (S.evRw || {})[LEV.start];
 function evReward() {
   S.evRw = S.evRw || {}; S.evRw[LEV.start] = 1; const amt = r2(base() * 20); S.bal = r2(S.bal + amt); S.pot = S.pot || {}; S.pot[10] = (S.pot[10] || 0) + 1;
@@ -9791,6 +9867,10 @@ function evCss() {
   #evBig{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;font-weight:900;color:#fff;font-size:min(45vw,330px);line-height:1;text-shadow:0 0 40px #ff3fa4,0 0 90px #3fd4ff;opacity:0}
   #evBig.slam{font-size:min(18vw,150px);letter-spacing:4px;background:linear-gradient(90deg,#ff7ad9,#3fd4ff,#ffd23f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 30px #ff3fa4)}
   #evSndP{position:absolute;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 50px);z-index:7;display:none;font-size:16px;font-weight:900;padding:12px 18px;border-radius:14px;border:0;background:linear-gradient(90deg,#ff3fa4,#3fd4ff);color:#fff;animation:evBl 1s infinite}
+  #evCall{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;width:94%;text-align:center;line-height:1;font-weight:900;font-style:italic;font-size:clamp(34px,9vw,110px);color:#fff;letter-spacing:-1px;text-shadow:0 0 30px #ff3fa4,0 0 60px #3fd4ff,4px 4px 0 #ff3fa4,-4px -4px 0 #3fd4ff;opacity:0}
+  #evCtl{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 44px);transform:translateX(-50%);z-index:8;background:rgba(10,6,20,.82);border:1px solid #ffffff33;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;align-items:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  #evCtl .row{display:flex;gap:6px}#evCtl button{background:#2a2140;color:#fff;border:0;border-radius:10px;padding:8px 10px;font-weight:800;font-size:13px}#evCtl #evPP{background:#ffd23f;color:#000;min-width:44px}
+  #evCT{color:#ffd23f;font:800 12px ui-monospace,Menlo,monospace}#evChap{background:#2a2140;color:#fff;border:0;border-radius:8px;padding:6px;font-size:13px;max-width:240px}
   #evBn{position:fixed;left:50%;transform:translateX(-50%);top:54px;z-index:9999;background:linear-gradient(90deg,#3a0a40,#0b1d40);border:1px solid #ff7ad988;color:#fff;border-radius:12px;padding:7px 14px;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 4px 18px #0008}`;
   document.head.appendChild(st);
 }
@@ -9800,16 +9880,18 @@ function evOpen() {
   const me = (S && (S.disp || S.name)) || 'Du';
   LEV.names = [String(me)]; try { if (ONLN && ONLN.nm) [...ONLN.nm].filter(n => n && n !== String(me).toLowerCase()).slice(0, 14).forEach(n => LEV.names.push(n)); } catch (e) { }
   o.innerHTML = `<canvas></canvas>
-    <div class="evTop"><span class="evLive">● LIVE</span><span class="evTi">GGamble Live-Event · Der Jackpot-Kristall</span><span class="evBtn" id="evTime">10:00</span><button class="evBtn" id="evMute">🔊</button>${wartOwnEv() ? `<button class="evBtn" id="evSkip" title="+30 s">⏩</button><button class="evBtn" id="evStop">⏹</button>` : ''}</div>
+    <div class="evTop"><span class="evLive">● LIVE</span><span class="evTi">GGamble Live-Event · Der Jackpot-Kristall</span><span class="evBtn" id="evTime">10:00</span><button class="evBtn" id="evMute">🔊</button>${wartOwnEv() || LEV.local ? `<button class="evBtn" id="evStop">⏹</button>` : ''}</div>
+    ${wartOwnEv() || LEV.local ? `<div id="evCtl"><div id="evCT">0:00</div><div class="row"><button data-sk="-60">⏪ 1m</button><button data-sk="-10">◀ 10s</button><button id="evPP">⏸</button><button data-sk="10">10s ▶</button><button data-sk="60">1m ⏩</button></div><select id="evChap">${EV_CHAP.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('')}</select></div>` : ''}
+    <div id="evCall"></div>
     <div id="evLob"><div class="lb1">🎆 LIVE-EVENT 1</div><div class="lb2">Der Jackpot-Kristall</div><div class="lb3" id="evLobT">0:00</div>
       <div class="lb4">🔊 Mach jetzt <b>LAUT!</b><br>🎧 Am besten mit Kopfhörern</div><button id="evJoin">✅ Ich bin bereit – Ton an!</button><div class="lb5" id="evLobN"></div></div>
     <div id="evVid">${EV_VID.map((v, i) => `<video playsinline webkit-playsinline preload="auto" src="${v[0]}" data-i="${i}"></video>`).join('')}</div>
     <div id="evBig"></div><button id="evSndP">🔊 Tippe für Ton!</button>
     <div id="evHp">GLITCH-LORD<div class="bar"><div id="evHpI"></div></div></div>
     <div id="evSay" class="evSay"></div><div id="evCd"></div>
-    <div id="evSong"><small>🎤 NOVA</small><b>Jackpot im Herzen</b></div>
+    <div id="evSong"><small>🎧 NOVA · LIVE</small><b>Glitch Breaker (DJ-Set)</b></div>
     <div id="evLy"></div><div id="evTap"></div><div id="evRw"></div>
-    <div id="evCred"><h2>Danke, GGamble! 💜</h2><p>Live-Event 1 · Der Jackpot-Kristall</p><p>Gesang: NOVA · Song: „Jackpot im Herzen“</p><p>Bösewicht: Glitch-Lord</p><p>Und ihr – ${LEV.names.length > 1 ? LEV.names.length + ' Spieler live dabei' : 'die Helden von GGamble'}</p></div>`;
+    <div id="evCred"><h2>Danke, GGamble! 💜</h2><p>Live-Event 1 · Der Jackpot-Kristall</p><p>DJ: NOVA · Set: „Glitch Breaker“</p><p>Bösewicht: Glitch-Lord</p><p>Und ihr – ${LEV.names.length > 1 ? LEV.names.length + ' Spieler live dabei' : 'die Helden von GGamble'}</p></div>`;
   document.body.appendChild(o); LEV.cv = o.querySelector('canvas'); LEV.g = LEV.cv.getContext('2d'); evResize(); addEventListener('resize', evResize);
   const unlock = () => { try { SND.c().resume(); } catch (x) { } LEV.joined = 1; evAudio(); $$('#evVid video', o).forEach(v => { if (!v.paused) return; v.muted = true; const p = v.play(); if (p) p.then(() => { if (!LEV.vidOn || +v.dataset.i !== LEV.vidI) { v.pause(); } v.muted = false; }).catch(() => { }); });
     const j = $('#evJoin', o); j.textContent = '✅ Du bist dabei! 🔊'; j.classList.add('ok'); $('#evSndP', o).style.display = 'none'; $$('#evVid video', o).forEach(v => v.muted = false); };
@@ -9822,7 +9904,7 @@ function evOpen() {
     vib(8);
   });
   $('#evMute', o).onclick = () => { LEV.muted = !LEV.muted; if (LEV.mg) LEV.mg.gain.value = LEV.muted ? 0 : .7; $('#evMute', o).textContent = LEV.muted ? '🔇' : '🔊'; };
-  const sk = $('#evSkip', o); if (sk) sk.onclick = () => { const t = evT(); LEV.start -= t < -EV_PRE ? (-EV_PRE - t) * 1000 + 200 : t < 0 ? (-t) * 1000 + 100 : 30000; LEV.next = Math.ceil(Math.max(-EV_CD - .5, evT()) / EV_STEP); LEV.lastSay = -2; };
+  const cl = $('#evCtl', o); if (cl) { cl.addEventListener('pointerdown', e => e.stopPropagation()); cl.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-sk]'); if (b) evSeek(evT() + +b.dataset.sk); if (e.target.id === 'evPP') evPause(); }); $('#evChap', o).onchange = e => { evSeek(+e.target.value); e.target.blur(); }; }
   const sp = $('#evStop', o); if (sp) sp.onclick = () => { if (LEV.local) return evClose(true); if (confirm('Event für ALLE beenden?')) evStopAll(); };
   document.addEventListener('keydown', evKey, true);
   LEV.raf = requestAnimationFrame(evDraw);
@@ -9830,7 +9912,7 @@ function evOpen() {
 const wartOwnEv = () => (typeof ADM_ROLE !== 'undefined' && ADM_ROLE === 'own') || localStorage.getItem('gg_wartOwn') === '1';
 function evKey(e) { if (LEV.el) { e.stopPropagation(); if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); } }
 function evClose(quick) {
-  if (!LEV.el) return; const o = LEV.el; LEV.el = null; cancelAnimationFrame(LEV.raf); clearInterval(LEV.sch); LEV.sch = 0;
+  if (!LEV.el) return; LEV.paused = null; const o = LEV.el; LEV.el = null; cancelAnimationFrame(LEV.raf); clearInterval(LEV.sch); LEV.sch = 0;
   try { if (LEV.mg) { LEV.mg.gain.cancelScheduledValues(0); LEV.mg.gain.value = 0; LEV.mg.disconnect(); } } catch (e) { } LEV.ac = null; LEV.mg = null;
   removeEventListener('resize', evResize); document.removeEventListener('keydown', evKey, true);
   if (quick) o.remove(); else { o.style.opacity = '0'; setTimeout(() => o.remove(), 1300); setTimeout(() => toast('🎆 Danke fürs Mitmachen beim Live-Event!', 'good', 5000), 1300); }
@@ -9860,17 +9942,17 @@ function openEvAdm() {
   const o = sheet(`<div class="row sb"><h2>🎆 Live-Events</h2><button class="x" data-close>${icon('x')}</button></div>
     <div class="card" style="background:linear-gradient(135deg,#2a0a3a,#0b1d40);border:1px solid #ff7ad966">
       <div style="font-size:12px;color:#ff7ad9;font-weight:800;letter-spacing:1px">LIVE-EVENT 1</div><h3 style="margin:4px 0 6px">💎 Der Jackpot-Kristall</h3>
-      <p class="hint" style="margin:0 0 10px">Ablauf: 1,5 Min. vorher Warteraum für alle („Mach laut!“) → dein Video → großer Countdown 10…1 → 10 Minuten Story: Der Glitch-Lord stiehlt die Farben der Stadt, Sängerin NOVA gibt ein Live-Konzert („Jackpot im Herzen“), dann besiegen alle zusammen den Boss mit den heiligen Walzen 7-7-7. Alle Spieler werden reingezogen und können nicht raus. Am Ende bekommt jeder Geld + 🧪 Glückstrank ×10. Alle Geräte gleichen ihre Uhr mit dem Server ab – so sieht jeder alles fast auf die Sekunde gleichzeitig.</p>
+      <p class="hint" style="margin:0 0 10px">Ablauf: 1,5 Min. vorher Warteraum für alle („Mach laut!“) → dein Video → großer Countdown 10…1 → 10 Minuten Story: Der Glitch-Lord stiehlt die Farben der Stadt, DJ NOVA zündet eine Live-Show mit Trap-Beats, 3 Drops und Kamerafahrten, dann besiegen alle zusammen den Boss mit den heiligen Walzen 7-7-7. Alle Spieler werden reingezogen und können nicht raus. Am Ende bekommt jeder Geld + 🧪 Glückstrank ×10. Alle Geräte gleichen ihre Uhr mit dem Server ab – so sieht jeder alles fast auf die Sekunde gleichzeitig.</p>
       ${run ? `<div class="card tight" style="background:#0008;margin-bottom:10px">🟢 ${now < EV_U ? `Startet in <b>${Math.ceil((EV_U - now) / 60000)} Min.</b>` : 'Läuft gerade!'}</div><button class="btn red w" id="evX">⏹️ Event für alle beenden</button>` :
       `<div class="lbl2" style="margin-top:0">⏰ Auf Uhrzeit festlegen</div><div style="display:flex;gap:8px"><input class="inp" id="evAt" type="datetime-local" style="flex:1"><button class="btn gold" id="evAtGo">Festlegen</button></div>
       <div class="lbl2">… oder starten in</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[2, 5, 10, 15, 30, 60].map(m => `<button class="btn dark" data-m="${m}">${m} Min.</button>`).join('')}</div>`}
       <button class="btn white w" id="evTest" style="margin-top:12px">🧪 Nur bei mir testen</button></div>
-    <p class="hint">Tipp: lieber 2–5 Min. vorher starten – dann sehen alle oben den Countdown und sind pünktlich dabei. Beim Testen kannst du mit ⏩ vorspulen.</p>`);
+    <p class="hint">Tipp: lieber 2–5 Min. vorher starten – dann sehen alle oben den Countdown und sind pünktlich dabei. Beim Testen hast du unten eine Steuerung: ±10 s, ±1 Min., Pause und Kapitel-Sprung.</p>`);
   o.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const m = +b.dataset.m; if (!confirm(`Live-Event 1 in ${m} Min. für ALLE starten?`)) return; o.close(); evStartAll(m); });
   const x = $('#evX', o); if (x) x.onclick = () => { if (confirm('Event für ALLE beenden?')) { o.close(); evStopAll(); } };
   const ai = $('#evAt', o); if (ai) { const d = new Date(Date.now() + 10 * 60000); d.setSeconds(0, 0); const z = n => String(n).padStart(2, '0'); ai.value = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
     $('#evAtGo', o).onclick = () => { const at = new Date(ai.value).getTime(); if (!(at > Date.now() + 30000)) return toast('Bitte eine Zeit in der Zukunft wählen', 'bad'); if (!confirm(`Live-Event 1 für ALLE festlegen auf ${new Date(at).toLocaleString('de-DE')}?`)) return; o.close(); evStartAll(0, at); }; }
-  $('#evTest', o).onclick = () => { o.close(); LEV.local = true; LEV.gest = 1; LEV.start = evNow() + 5000 + EV_PRE * 1000; evOpen(); };
+  $('#evTest', o).onclick = () => { o.close(); LEV.local = true; LEV.gest = 1; LEV.start = evNow() + 600 + EV_PRE * 1000; LEV.paused = null; evOpen(); };
 }
 { const D0 = doCheat; doCheat = k => k === 'event' ? openEvAdm() : D0(k); }
 { const G0 = giftReceive; giftReceive = (g, all) => { if (g && g.k === 'tl' && String(g.x || '').startsWith('ev:')) { evSetU(+String(g.x).slice(3)); return; } return G0(g, all); }; }
