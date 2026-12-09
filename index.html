@@ -5442,6 +5442,7 @@ function modGiftOk(g) {
 }
 function modLbhOk(g, prev) {
   if (g.n.startsWith('r:')) return true; // Sperr-Grund
+  if (g.n.startsWith('m:')) return true; // 🔇 Chat-Sperre
   if (g.n.startsWith('w:')) return !!g.h; // gesperrter Name → Liste (nur hinzufügen)
   if (!g.n.startsWith('x:')) return false;
   if (!g.h) return !prev || !prev.h || !!prev.mod; // entsperren nur, wenn die Sperre auch von einem Admin kam
@@ -5642,7 +5643,7 @@ async function lbhLoad(force) {
 async function lbhSet(name, h) {
   if (!ADM_KEY) { const c = localStorage.getItem('gg_adm'); if (!c || !await admUnlock(c)) throw new Error('key'); }
   const nm = name.toLowerCase(), isB = nm.startsWith('b:');
-  const g = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), n: nm, h: isB || nm.startsWith('x:') || nm.startsWith('f:') ? (+h || 0) : (h ? 1 : 0), ts: Date.now() };
+  const g = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), n: nm, h: isB || nm.startsWith('x:') || nm.startsWith('f:') || nm.startsWith('m:') ? (+h || 0) : (h ? 1 : 0), ts: Date.now() };
   const sig = b64u.to(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, ADM_KEY, new TextEncoder().encode(lbhMsg(g))));
   const r = await fsCreate('lbsperre', g.id, { n: fstr(g.n), h: fint(g.h), ts: fint(g.ts), sig: fstr(sig) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -9876,6 +9877,38 @@ function openEvAdm() {
 { const L0 = lbhLoad; lbhLoad = async f => { const r = await L0(f); try { const w = (LBH.vb || {})['f:event']; if (w) evSetU(w.h); } catch (e) { } return r; }; }
 setInterval(() => { try { if (EV_U) evCheck(); } catch (e) { } }, 1000);
 setTimeout(() => { try { evCheck(); } catch (e) { } }, 600);
+/* ================= 🔇 Chat-Sperre (Admins tippen im Lobby-Chat auf einen Namen) ================= */
+const cmAdm = () => !!((typeof ADM_KEY !== 'undefined' && ADM_KEY) || localStorage.getItem('gg_adm'));
+function cmUntil(name) { const g = (LBH.vb || {})['m:' + String(name || '').toLowerCase()]; if (!g || !g.h) return 0; if (g.h === 1) return Infinity; const u = g.h * 60000; return u > Date.now() ? u : 0; }
+const cmTs = name => +(((LBH.vb || {})['m:' + String(name || '').toLowerCase()] || {}).ts) || 0;
+const cmTxt = u => u === Infinity ? 'für immer' : 'bis ' + new Date(u).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+chatHTML = function () {
+  const adm = cmAdm();
+  return CH.msgs.filter(m => { const u = cmUntil(m.name); return !u || (+m.ts || 0) < cmTs(m.name) || m.name === S.name; })
+    .map(m => `<p class="${m.name === S.name ? 'mine' : ''}"><b${adm && m.name !== S.name ? ` data-cm="${esc(m.name)}" data-cd="${esc(m.disp || m.name)}" style="cursor:pointer;text-decoration:underline dotted"` : ''}>${tagHTML(m.clan)}${esc(m.disp || m.name)}${adm && cmUntil(m.name) ? ' 🔇' : ''}</b> ${esc(m.txt)} <small>${chatTime(m.ts)}</small></p>`).join('') || '<p class="hint">Noch keine Nachrichten – schreib die erste! 👋</p>';
+};
+function openChatMute(name, disp, redraw) {
+  const u = cmUntil(name);
+  const o = sheet(`<div class="row sb"><h2>🔇 Chat-Sperre</h2><button class="x" data-close>${icon('x')}</button></div>
+    <p class="hint" style="margin-top:0"><b>${esc(disp)}</b> ${u ? `ist gerade im Chat gesperrt <b>${cmTxt(u)}</b>.` : 'im Lobby-Chat sperren – kann dann nicht mehr schreiben (spielen geht weiter).'}</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[[10, '10 Min.'], [60, '1 Std.'], [360, '6 Std.'], [1440, '1 Tag'], [10080, '1 Woche'], [0, '♾️ Für immer']].map(([m, l]) => `<button class="btn dark" data-mm="${m}">${l}</button>`).join('')}</div>
+    ${u ? `<button class="btn white w" id="cmUn" style="margin-top:12px">🔊 Wieder freischalten</button>` : ''}`);
+  const done = (txt) => { o.close(); toast(txt, 'good'); try { redraw && redraw(); } catch (e) { } };
+  o.addEventListener('click', async e => { const b = e.target.closest('[data-mm]'); if (!b) return; const m = +b.dataset.mm, h = m ? Math.ceil((Date.now() + m * 60000) / 60000) : 1;
+    b.disabled = true; try { await lbhSet('m:' + name, h); LBH.vb = LBH.vb || {}; LBH.vb['m:' + name.toLowerCase()] = { n: 'm:' + name.toLowerCase(), h, ts: Date.now() }; done(`🔇 ${disp} ist im Chat gesperrt ${cmTxt(cmUntil(name))}`); } catch (er) { b.disabled = false; toast('Sperren fehlgeschlagen: ' + esc(er.message || er), 'bad'); } });
+  const un = $('#cmUn', o); if (un) un.onclick = async () => { un.disabled = true; try { await lbhSet('m:' + name, 0); LBH.vb['m:' + name.toLowerCase()] = { n: 'm:' + name.toLowerCase(), h: 0, ts: Date.now() }; done(`🔊 ${disp} darf wieder schreiben`); } catch (er) { un.disabled = false; toast('Fehler: ' + esc(er.message || er), 'bad'); } };
+}
+{ const O0 = openChat; openChat = function () {
+  O0(); const log = document.getElementById('lcLog'); if (!log) return; const o = log.closest('.sheet') || log.parentElement;
+  const redraw = () => { log.innerHTML = chatHTML(); };
+  log.addEventListener('click', e => { const b = e.target.closest('[data-cm]'); if (!b || !cmAdm()) return; openChatMute(b.dataset.cm, b.dataset.cd, redraw); });
+  const inp = document.getElementById('lcIn'), go = document.getElementById('lcGo');
+  const chk = () => { const u = cmUntil(S.name); if (!u) return false; toast(`🔇 Du bist im Chat gesperrt ${cmTxt(u)}.`, 'bad'); return true; };
+  const lock = () => { const u = cmUntil(S.name); if (inp) { inp.disabled = !!u; inp.placeholder = u ? `🔇 Im Chat gesperrt ${cmTxt(u)}` : 'Nachricht …'; } if (go) go.disabled = !!u; };
+  if (go) { const c0 = go.onclick; go.onclick = e => { if (chk()) return; return c0 && c0(e); }; }
+  if (inp) { const k0 = inp.onkeydown; inp.onkeydown = e => { if (e.key === 'Enter' && chk()) return; return k0 && k0(e); }; }
+  lock(); try { lbhLoad().then(() => { lock(); redraw(); }).catch(() => { }); } catch (e) { }
+}; }
 </script>
 </body>
 </html>
